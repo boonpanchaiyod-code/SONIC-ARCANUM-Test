@@ -1,0 +1,3 @@
+-keepattributes *Annotation*,Signature,InnerClasses,EnclosingMethod
+-keep class com.sonicarcanum.pro.** { *; }
+-dontwarn kotlin.reflect.**

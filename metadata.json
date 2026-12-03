@@ -1,0 +1,8 @@
+{
+  "name": "Remix AURELIA 94K — World-Class Whistle \u0026 Full-Spectrum Acoustic Lab",
+  "description": "Precision 0–94,000 Hz full-octave (Octave 0–12, Notes C–B) whistle register analyzer, 2026 auto-calibrating studio microphone DSP console, and time-sliced acoustic laboratory.",
+  "requestFramePermissions": [
+    "microphone"
+  ],
+  "majorCapabilities": []
+}

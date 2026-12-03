@@ -1,0 +1,18 @@
+build:
+  maxIssues: -1
+
+complexity:
+  TooManyFunctions:
+    active: false
+  LongMethod:
+    thresholdInLines: 120
+  CyclomaticComplexMethod:
+    threshold: 22
+
+style:
+  MagicNumber:
+    active: false
+  MaxLineLength:
+    maxLineLength: 130
+  ReturnCount:
+    active: false

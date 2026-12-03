@@ -1,0 +1,2539 @@
+<!DOCTYPE html>
+<html lang="th" class="dark">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no" />
+  <meta name="theme-color" content="#05030e" />
+  <meta name="apple-mobile-web-app-capable" content="yes" />
+  <meta name="apple-mobile-web-app-status-bar-style" content="black-translucent" />
+  <meta name="apple-mobile-web-app-title" content="Sonic Arcanum Pro" />
+  <title>Sonic Arcanum Pro — 94kHz Precision Vocal & Acoustic Studio</title>
+  <link rel="manifest" href="manifest.webmanifest" />
+  <script src="https://cdn.tailwindcss.com"></script>
+  <link rel="preconnect" href="https://fonts.googleapis.com" />
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
+  <link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700;800;900&family=JetBrains+Mono:wght@500;700;800&display=swap" rel="stylesheet" />
+  <style>
+    body {
+      font-family: 'Inter', sans-serif;
+      -webkit-tap-highlight-color: transparent;
+      background: radial-gradient(circle at 50% -10%, #1e1b4b 0%, #090617 45%, #030208 100%);
+    }
+    .font-mono {
+      font-family: 'JetBrains Mono', monospace;
+    }
+    canvas {
+      display: block;
+      width: 100%;
+      height: 100%;
+    }
+    @keyframes floatEmoji {
+      0% { opacity: 0; transform: translateY(8px) scale(0.7); }
+      20% { opacity: 1; transform: translateY(-6px) scale(1.1); }
+      100% { opacity: 0; transform: translateY(-44px) scale(0.95); }
+    }
+    @keyframes pulseRing {
+      0%, 100% { transform: scale(1); opacity: 0.85; }
+      50% { transform: scale(1.04); opacity: 1; }
+    }
+    .emoji-pop { animation: floatEmoji 1.3s ease-out forwards; }
+    .core-pulse { animation: pulseRing 2.5s ease-in-out infinite; }
+    .glass-panel {
+      background: linear-gradient(165deg, rgba(23, 18, 54, 0.86) 0%, rgba(10, 8, 26, 0.95) 100%);
+      border: 1px solid rgba(139, 92, 246, 0.28);
+      box-shadow: 0 12px 32px -12px rgba(0, 0, 0, 0.7), inset 0 1px 0 rgba(255, 255, 255, 0.07);
+    }
+    .gold-btn {
+      background: linear-gradient(180deg, #fde047 0%, #f59e0b 55%, #d97706 100%);
+      border: 1px solid #fef08a;
+      box-shadow: 0 4px 18px rgba(245, 158, 11, 0.38), inset 0 1px 0 rgba(255, 255, 255, 0.6);
+    }
+  </style>
+</head>
+<body class="text-slate-100 min-h-screen antialiased selection:bg-amber-500/30 selection:text-amber-200 pb-14">
+  <div class="max-w-6xl mx-auto px-3.5 py-4 sm:px-6 space-y-4">
+    <!-- Top Studio Header -->
+    <header class="glass-panel rounded-2xl p-4 flex flex-col lg:flex-row lg:items-center justify-between gap-3">
+      <div class="flex items-center gap-3">
+        <div class="w-11 h-11 rounded-xl bg-gradient-to-br from-amber-400 via-orange-500 to-purple-600 p-0.5 shadow-lg shadow-amber-500/20 shrink-0">
+          <div class="w-full h-full bg-[#090617] rounded-[10px] flex items-center justify-center text-xl font-black text-amber-300">
+            94k
+          </div>
+        </div>
+        <div>
+          <div class="flex flex-wrap items-center gap-1.5">
+            <span class="px-2 py-0.5 rounded text-[10px] font-black uppercase tracking-wider bg-amber-400 text-slate-950">
+              PRO YIN + FFT 94kHz ENGINE
+            </span>
+            <span id="wiredProfileBadge" class="px-2 py-0.5 rounded text-[10px] font-semibold bg-sky-500/15 text-sky-300 border border-sky-500/30">
+              Wired Mic Ready
+            </span>
+            <span id="httpsStatusBadge" class="px-2 py-0.5 rounded text-[10px] font-medium bg-slate-900 text-slate-300 border border-slate-700">
+              ตรวจสอบสิทธิ์...
+            </span>
+          </div>
+          <h1 class="text-base sm:text-xl font-extrabold tracking-tight text-white mt-0.5">
+            ระบบวิเคราะห์เสียงร้อง 94,000 Hz & บันทึกคลื่นเสียง
+          </h1>
+        </div>
+      </div>
+
+      <div class="flex flex-wrap items-center gap-2">
+        <select
+          id="micSelect"
+          aria-label="เลือกไมโครโฟนแบบมีสาย"
+          class="px-2.5 py-2.5 rounded-xl text-xs font-medium bg-[#120d2e] text-slate-200 border border-purple-500/40 focus:outline-none focus:border-amber-400 max-w-[175px] truncate cursor-pointer"
+        >
+          <option value="">ไมค์มีสายเริ่มต้น (Auto)</option>
+        </select>
+
+        <button
+          id="toggleMicBtn"
+          type="button"
+          class="gold-btn px-4 py-2.5 rounded-xl font-extrabold text-xs sm:text-sm text-slate-950 active:scale-[0.97] transition cursor-pointer"
+        >
+          🎤 เปิดไมค์วัดเสียง
+        </button>
+
+        <button
+          id="recordClipBtn"
+          type="button"
+          class="px-3.5 py-2.5 rounded-xl font-bold text-xs bg-rose-500/20 hover:bg-rose-500/30 text-rose-200 border border-rose-500/40 active:scale-[0.97] transition cursor-pointer"
+        >
+          ⏺ อัดคลิปเสียง
+        </button>
+
+        <button
+          id="resetPeakBtn"
+          type="button"
+          class="px-3 py-2.5 rounded-xl font-semibold text-xs bg-slate-800/90 hover:bg-slate-700 text-slate-200 border border-slate-700 active:scale-[0.97] transition cursor-pointer"
+        >
+          รีเซ็ต
+        </button>
+      </div>
+    </header>
+
+    <!-- Status / Alert Banner -->
+    <div id="statusBanner" class="hidden rounded-xl px-4 py-2.5 text-xs sm:text-sm border transition font-semibold shadow-lg"></div>
+
+    <!-- Main Holographic Acoustic Core & 7 Chakra Resonance Stage -->
+    <section class="glass-panel rounded-2xl p-4 sm:p-5 relative overflow-hidden">
+      <div id="stageAuraBg" class="absolute inset-0 opacity-25 pointer-events-none transition-all duration-500 bg-[radial-gradient(circle_at_25%_50%,#7c3aed,transparent_65%)]"></div>
+
+      <div class="relative z-10 grid grid-cols-1 lg:grid-cols-12 gap-4 items-center">
+        <!-- Left: Live Holographic Core / Custom Avatar + Readouts -->
+        <div class="lg:col-span-7 flex flex-col sm:flex-row items-center gap-4 bg-[#070514]/85 border border-purple-500/30 rounded-2xl p-4 relative">
+          <div id="emojiBurstContainer" class="absolute inset-0 pointer-events-none overflow-hidden rounded-2xl"></div>
+
+          <!-- Holographic Acoustic Core (Replaces stick figure with crisp interactive canvas core or user's custom image) -->
+          <div class="relative shrink-0 flex flex-col items-center">
+            <div id="avatarFrame" class="w-32 h-32 sm:w-36 sm:h-36 rounded-2xl bg-[#05030e] border-2 border-amber-400/60 shadow-xl shadow-purple-900/40 flex items-center justify-center overflow-hidden relative core-pulse">
+              <img id="customAvatarImg" alt="รูปโปรไฟล์ของคุณ" class="hidden w-full h-full object-cover" />
+              <canvas id="coreOrbCanvas" class="w-full h-full"></canvas>
+            </div>
+
+            <div class="mt-2 flex items-center gap-1.5">
+              <label class="px-2.5 py-1 rounded-lg text-[10px] font-bold bg-purple-600/35 hover:bg-purple-500/50 text-purple-100 border border-purple-400/40 cursor-pointer transition">
+                🖼️ ใส่รูปโปรไฟล์
+                <input id="avatarUploadInput" type="file" accept="image/*" class="hidden" />
+              </label>
+              <button id="resetAvatarBtn" type="button" class="hidden px-2 py-1 rounded-lg text-[10px] font-semibold bg-slate-800 text-slate-300 border border-slate-700 cursor-pointer">
+                ใช้ลูกแก้วคลื่น
+              </button>
+            </div>
+          </div>
+
+          <!-- Coach Guidance & Primary Readouts -->
+          <div class="flex-1 w-full space-y-2.5 text-center sm:text-left">
+            <div class="bg-gradient-to-r from-[#160f38] to-[#0f172a] border border-amber-400/40 rounded-xl p-3 shadow-md">
+              <div class="flex items-center justify-between gap-2 mb-1">
+                <span id="companionMoodBadge" class="text-[10px] font-black uppercase px-2 py-0.5 rounded bg-amber-400/20 text-amber-300">
+                  ⚡ YIN STUDIO READY
+                </span>
+                <span id="companionEmojiNow" class="text-sm">🎙️✨</span>
+              </div>
+              <p id="companionSpeechText" class="text-xs sm:text-sm font-bold text-white leading-snug">
+                พร้อมวัดเสียงความละเอียดสูงแล้ว! กดเปิดไมค์หรือกดอัดคลิปเพื่อวิเคราะห์ได้เลยครับ
+              </p>
+            </div>
+
+            <div class="grid grid-cols-3 gap-2">
+              <div class="bg-[#05030e] border border-purple-500/30 rounded-xl p-2 text-center">
+                <div class="text-[10px] text-purple-300">ความถี่ปัจจุบัน</div>
+                <div id="currentFreq" class="text-sm sm:text-base font-black text-amber-400 font-mono tabular-nums">--.- Hz</div>
+              </div>
+              <div class="bg-[#05030e] border border-purple-500/30 rounded-xl p-2 text-center">
+                <div class="text-[10px] text-purple-300">โน้ต / ออคเทฟ</div>
+                <div id="currentNote" class="text-sm sm:text-base font-black text-white font-mono tabular-nums">--</div>
+              </div>
+              <div class="bg-[#05030e] border border-purple-500/30 rounded-xl p-2 text-center">
+                <div class="text-[10px] text-purple-300">พีคสูงสุด</div>
+                <div id="peakFreq" class="text-sm sm:text-base font-black text-emerald-400 font-mono tabular-nums">--.- Hz</div>
+              </div>
+            </div>
+
+            <div class="flex items-center justify-between text-[11px] text-slate-400 px-1">
+              <span id="registerBadge" class="text-amber-200/90 font-medium">รอรับสัญญาณเสียง</span>
+              <span id="centsOffset" class="font-mono">-- cents</span>
+            </div>
+          </div>
+        </div>
+
+        <!-- Right: 7 Chakra Resonance Map -->
+        <div class="lg:col-span-5 bg-[#070514]/85 border border-purple-500/30 rounded-2xl p-3.5">
+          <div class="flex items-center justify-between mb-2">
+            <span class="text-xs font-extrabold text-amber-300">
+              🔮 ระดับพลังงานจักระ & ย่านเสียง (7 Chakras)
+            </span>
+            <span id="activeChakraLabel" class="text-[10px] font-bold px-2 py-0.5 rounded bg-purple-500/20 text-purple-200">
+              รอปลุกพลัง
+            </span>
+          </div>
+          <div id="chakraBarList" class="space-y-1.5"></div>
+        </div>
+      </div>
+    </section>
+
+    <!-- Single-Page Function Navigation -->
+    <nav aria-label="เลือกช่องฟังก์ชัน" class="grid grid-cols-5 gap-1.5 sm:gap-2.5">
+      <button type="button" data-tab="tab-home" class="nav-tab-btn flex flex-col items-center justify-center p-2 sm:p-2.5 rounded-xl font-bold text-[11px] sm:text-xs bg-gradient-to-b from-amber-400 to-amber-600 text-slate-950 border border-amber-200 shadow-md transition cursor-pointer">
+        <span class="text-base mb-0.5">📈</span>
+        <span>กราฟ & คลิป</span>
+      </button>
+      <button type="button" data-tab="tab-warmup" class="nav-tab-btn flex flex-col items-center justify-center p-2 sm:p-2.5 rounded-xl font-bold text-[11px] sm:text-xs bg-[#130e30] hover:bg-[#1e164a] text-purple-200 border border-purple-500/30 transition cursor-pointer">
+        <span class="text-base mb-0.5">🔓</span>
+        <span>วอร์มปลดล็อก</span>
+      </button>
+      <button type="button" data-tab="tab-tables" class="nav-tab-btn flex flex-col items-center justify-center p-2 sm:p-2.5 rounded-xl font-bold text-[11px] sm:text-xs bg-[#130e30] hover:bg-[#1e164a] text-purple-200 border border-purple-500/30 transition cursor-pointer">
+        <span class="text-base mb-0.5">📊</span>
+        <span>ตาราง 3 สปีด</span>
+      </button>
+      <button type="button" data-tab="tab-ai" class="nav-tab-btn flex flex-col items-center justify-center p-2 sm:p-2.5 rounded-xl font-bold text-[11px] sm:text-xs bg-[#130e30] hover:bg-[#1e164a] text-purple-200 border border-purple-500/30 transition cursor-pointer">
+        <span class="text-base mb-0.5">🎸</span>
+        <span>AI แยกดนตรี</span>
+      </button>
+      <button type="button" data-tab="tab-settings" class="nav-tab-btn flex flex-col items-center justify-center p-2 sm:p-2.5 rounded-xl font-bold text-[11px] sm:text-xs bg-[#130e30] hover:bg-[#1e164a] text-purple-200 border border-purple-500/30 transition cursor-pointer">
+        <span class="text-base mb-0.5">⚙️</span>
+        <span>ตั้งค่า/JSON</span>
+      </button>
+    </nav>
+
+    <!-- CHANNEL 1: SPECTRUM VISUALIZER + RECORDED CLIPS ARCHIVE -->
+    <div id="tab-home" class="tab-panel space-y-4">
+      <div class="grid grid-cols-1 lg:grid-cols-3 gap-4">
+        <div class="lg:col-span-2 glass-panel rounded-2xl p-4 flex flex-col">
+          <div class="flex flex-wrap items-center justify-between gap-2 mb-2">
+            <div>
+              <h2 class="text-sm sm:text-base font-bold text-white">กราฟคลื่นสเปกตรัมความละเอียดสูง (สูงสุด 94,000 Hz)</h2>
+              <p class="text-[11px] text-slate-400">เส้นเหลือง: สเปกตรัม | เส้นเขียว: พิทช์ที่นิ่งแล้ว | เส้นม่วง: โน้ตล็อก</p>
+            </div>
+            <div class="flex items-center gap-2 text-xs">
+              <span class="text-slate-400">ดัง:</span>
+              <strong id="volumeDb" class="text-sky-400 font-mono">-- dB</strong>
+              <span class="text-slate-600">|</span>
+              <span id="peakNote" class="text-emerald-300 font-bold">สูงสุด: --</span>
+            </div>
+          </div>
+          <div class="w-full bg-slate-900 rounded-full h-1.5 mb-2.5 overflow-hidden">
+            <div id="volumeBar" class="bg-gradient-to-r from-sky-400 via-amber-400 to-fuchsia-500 h-full w-0 transition-all duration-150"></div>
+          </div>
+          <div class="relative w-full h-56 sm:h-64 bg-[#05030e] border border-purple-500/30 rounded-xl overflow-hidden">
+            <canvas id="spectrumCanvas"></canvas>
+          </div>
+        </div>
+
+        <div class="glass-panel rounded-2xl p-4 flex flex-col justify-between">
+          <div>
+            <h2 class="text-sm sm:text-base font-bold text-white mb-1">แผนที่ออคเทฟ (Octave Gates)</h2>
+            <p class="text-[11px] text-slate-400 mb-3">แสดงสถานะการปลดล็อกแต่ละย่าน</p>
+            <div id="octaveList" class="space-y-1.5 text-xs"></div>
+          </div>
+          <div class="mt-3 pt-2.5 border-t border-purple-500/20 text-[11px] text-slate-400 flex items-center justify-between">
+            <span>Rate: <strong id="sampleRateLabel" class="text-slate-200">-- Hz</strong></span>
+            <span>FFT: <strong class="text-slate-200">8192</strong></span>
+          </div>
+        </div>
+      </div>
+
+      <!-- Recorded Clips List (อัดคลิปเสียงไว้ฟังและดูค่าพีคย้อนหลังได้หลายคลิป) -->
+      <section class="glass-panel rounded-2xl p-4 sm:p-5">
+        <div class="flex flex-wrap items-center justify-between gap-2 mb-3">
+          <div>
+            <h2 class="text-sm sm:text-base font-bold text-white flex items-center gap-2">
+              <span>📼 คลังคลิปเสียงที่บันทึกไว้ (Recorded Vocal Clips)</span>
+              <span id="clipCountBadge" class="text-[11px] font-mono px-2 py-0.5 rounded bg-amber-500/20 text-amber-300">0 คลิป</span>
+            </h2>
+            <p class="text-xs text-slate-400 mt-0.5">กดปุ่ม "⏺ อัดคลิปเสียง" ด้านบนเพื่ออัดเสียงร้อง เก็บสถิติพีคสูงสุด และดาวน์โหลดไฟล์เสียงเก็บไว้ได้เลย</p>
+          </div>
+          <button id="clearClipsBtn" type="button" class="px-3 py-1.5 rounded-lg text-xs font-semibold bg-slate-800 hover:bg-slate-700 text-slate-300 border border-slate-700 transition cursor-pointer">
+            ล้างคลิปทั้งหมด
+          </button>
+        </div>
+
+        <div id="recordedClipsList" class="grid grid-cols-1 md:grid-cols-2 gap-3">
+          <div class="col-span-full py-6 text-center text-xs text-slate-500 bg-[#05030e]/70 border border-dashed border-slate-800 rounded-xl">
+            ยังไม่มีคลิปที่บันทึกไว้ — เปิดไมค์แล้วกดปุ่ม <strong>"⏺ อัดคลิปเสียง"</strong> เพื่อเริ่มอัดคลิปแรกของคุณปูได้เลยครับ
+          </div>
+        </div>
+      </section>
+    </div>
+
+    <!-- CHANNEL 2: PROGRESSIVE WARM-UP UNLOCK & TEST SIMULATOR -->
+    <div id="tab-warmup" class="tab-panel hidden space-y-4">
+      <section class="glass-panel rounded-2xl p-4 sm:p-5 space-y-4">
+        <div class="flex flex-col md:flex-row md:items-center justify-between gap-3">
+          <div>
+            <h2 class="text-base font-bold text-white">ด่านวอร์มเสียงปลดล็อกออคเทฟอัตโนมัติ (Progressive Octave Unlock)</h2>
+            <p class="text-xs text-slate-300 mt-0.5">
+              ไล่โน้ตวอร์มให้ถึง <strong class="text-amber-300">โน้ต B ของแต่ละชั้น</strong> เพื่อปลดล็อกออคเทฟถัดไป (ป้องกันการกระโดดข้ามขั้นจนเส้นเสียงล้า)
+            </p>
+          </div>
+
+          <div class="flex flex-wrap items-center gap-2">
+            <button id="resetUnlockBtn" type="button" class="px-3 py-2 rounded-xl text-xs font-semibold bg-slate-800 hover:bg-slate-700 text-slate-200 border border-slate-700 transition cursor-pointer">
+              เริ่มวอร์มใหม่
+            </button>
+            <button id="warmupModeBtn" type="button" class="px-3.5 py-2 rounded-xl text-xs font-bold bg-emerald-500 text-slate-950 border border-emerald-400 hover:bg-emerald-400 transition cursor-pointer">
+              โหมดบังคับวอร์มปลดล็อก: เปิดอยู่
+            </button>
+          </div>
+        </div>
+
+        <div class="bg-[#05030e] border border-purple-500/30 rounded-xl p-3.5 flex flex-col sm:flex-row sm:items-center justify-between gap-2">
+          <div class="text-xs">
+            <span class="text-slate-400">ภารกิจปัจจุบัน: </span>
+            <strong id="warmupMissionText" class="text-amber-300 text-sm">ร้อง/พูดไล่เสียงช่วง Octave 2–3 ให้แตะโน้ต B3 (246.9 Hz) เพื่อปลดล็อก Octave 4</strong>
+          </div>
+          <div class="text-xs font-mono text-emerald-400">
+            ปลดล็อกสูงสุด: <strong id="maxUnlockedLabel" class="text-base">Octave 3</strong>
+          </div>
+        </div>
+
+        <div id="octaveUnlockSteps" class="grid grid-cols-2 sm:grid-cols-4 lg:grid-cols-7 gap-2.5"></div>
+      </section>
+
+      <!-- Built-in Acoustic Test Bot -->
+      <section class="glass-panel rounded-2xl p-4 sm:p-5">
+        <div class="flex flex-col sm:flex-row sm:items-center justify-between gap-2 mb-3">
+          <div>
+            <h2 class="text-base font-bold text-white">บอทจำลองทดสอบระบบ (Acoustic Calibration Bot)</h2>
+            <p class="text-xs text-slate-400 mt-0.5">ทดสอบการทำงานของอัลกอริทึม YIN และการปลดล็อกด่านโดยไม่ต้องใช้เสียงจริง</p>
+          </div>
+          <button id="stopSimBtn" type="button" class="hidden px-3 py-1.5 rounded-lg text-xs font-bold bg-rose-500 text-white hover:bg-rose-400 transition cursor-pointer">
+            หยุดบอทจำลอง
+          </button>
+        </div>
+
+        <div class="grid grid-cols-1 sm:grid-cols-2 gap-2.5">
+          <button type="button" data-sim="proper-warmup" class="sim-btn text-left p-3 rounded-xl bg-[#070514] hover:bg-emerald-500/15 border border-emerald-500/30 transition cursor-pointer">
+            <div class="text-xs font-bold text-emerald-300">1. จำลองไล่วอร์มทีละขั้น (C3 → B5 → E7)</div>
+            <div class="text-[11px] text-slate-400 mt-1">ไล่สเกลปลดล็อกทีละด่านจนถึงย่าน Whistle E7 (2,637 Hz)</div>
+          </button>
+          <button type="button" data-sim="sudden-jump" class="sim-btn text-left p-3 rounded-xl bg-[#070514] hover:bg-amber-500/15 border border-amber-500/30 transition cursor-pointer">
+            <div class="text-xs font-bold text-amber-300">2. จำลองโดดข้ามไป Octave 7 ทันที</div>
+            <div class="text-[11px] text-slate-400 mt-1">ทดสอบระบบป้องกันการกระโดดข้ามขั้นโดยไม่วอร์ม</div>
+          </button>
+          <button type="button" data-sim="short-talk" class="sim-btn text-left p-3 rounded-xl bg-[#070514] hover:bg-sky-500/15 border border-sky-500/30 transition cursor-pointer">
+            <div class="text-xs font-bold text-sky-300">3. จำลองเสียงพูดคุย/ร้องปกติ (Octave 3)</div>
+            <div class="text-[11px] text-slate-400 mt-1">ตรวจสอบความนิ่งของตัวเลขในย่านเสียงพูดปกติ</div>
+          </button>
+          <button type="button" data-sim="finger-snap" class="sim-btn text-left p-3 rounded-xl bg-[#070514] hover:bg-rose-500/15 border border-rose-500/30 transition cursor-pointer">
+            <div class="text-xs font-bold text-rose-300">4. จำลองดีดนิ้ว / ก๊อกแก๊กแทรก</div>
+            <div class="text-[11px] text-slate-400 mt-1">ทดสอบการกรองเสียงกระแทกสั้นออกไม่ให้ตัวเลขรวน</div>
+          </button>
+        </div>
+      </section>
+    </div>
+
+    <!-- CHANNEL 3: 3-SPEED CAPTURE, SUSTAINED LOCK & HARMONIC LAYERS -->
+    <div id="tab-tables" class="tab-panel hidden space-y-4">
+      <section class="glass-panel rounded-2xl p-4 sm:p-5">
+        <div class="flex flex-col sm:flex-row sm:items-center justify-between gap-2 mb-4">
+          <div>
+            <h2 class="text-base font-bold text-white">ตารางจับความถี่ 3 ระดับความเร็ว (Multi-Speed Capture)</h2>
+            <p class="text-xs text-slate-400 mt-0.5">เรียงจากจับสไปค์กะพริบเร็วสุด ไปจนถึงตัวเลขหน่วงนิ่งอ่านง่าย</p>
+          </div>
+          <span class="text-[11px] font-mono text-amber-300 bg-amber-500/10 border border-amber-500/20 px-2.5 py-1 rounded-lg">
+            16ms (Fast) → 120ms (Mid) → 350ms (Slow)
+          </span>
+        </div>
+
+        <div class="grid grid-cols-1 md:grid-cols-3 gap-3">
+          <div class="bg-[#05030e] border border-rose-500/30 rounded-xl p-4">
+            <div class="flex items-center justify-between">
+              <span class="text-xs font-bold text-rose-300">1. กะพริบเร็ว (Fast)</span>
+              <span class="text-[10px] font-mono px-2 py-0.5 rounded bg-rose-500/15 text-rose-300">~16 ms</span>
+            </div>
+            <div id="speedFastFreq" class="mt-2 text-2xl font-extrabold text-rose-400 font-mono tabular-nums">--.- Hz</div>
+            <div class="mt-1 flex items-center justify-between text-xs">
+              <span id="speedFastNote" class="font-bold text-white">โน้ต: --</span>
+              <span class="text-slate-500">สไปค์เสี้ยววินาที</span>
+            </div>
+          </div>
+
+          <div class="bg-[#05030e] border border-amber-500/30 rounded-xl p-4">
+            <div class="flex items-center justify-between">
+              <span class="text-xs font-bold text-amber-300">2. ความเร็วกลาง (Medium)</span>
+              <span class="text-[10px] font-mono px-2 py-0.5 rounded bg-amber-500/15 text-amber-300">~120 ms</span>
+            </div>
+            <div id="speedMidFreq" class="mt-2 text-2xl font-extrabold text-amber-400 font-mono tabular-nums">--.- Hz</div>
+            <div class="mt-1 flex items-center justify-between text-xs">
+              <span id="speedMidNote" class="font-bold text-white">โน้ต: --</span>
+              <span class="text-slate-500">สมดุลร้องต่อเนื่อง</span>
+            </div>
+          </div>
+
+          <div class="bg-[#05030e] border border-cyan-500/30 rounded-xl p-4">
+            <div class="flex items-center justify-between">
+              <span class="text-xs font-bold text-cyan-300">3. ดีเลย์หน่วงนิ่ง (Slow)</span>
+              <span id="speedSlowLabel" class="text-[10px] font-mono px-2 py-0.5 rounded bg-cyan-500/15 text-cyan-300">~350 ms</span>
+            </div>
+            <div id="speedSlowFreq" class="mt-2 text-2xl font-extrabold text-cyan-400 font-mono tabular-nums">--.- Hz</div>
+            <div class="mt-1 flex items-center justify-between text-xs">
+              <span id="speedSlowNote" class="font-bold text-white">โน้ต: --</span>
+              <span class="text-slate-500">สโลว์ไม่ดิ้น</span>
+            </div>
+          </div>
+        </div>
+      </section>
+
+      <div class="grid grid-cols-1 lg:grid-cols-2 gap-4">
+        <div class="glass-panel rounded-2xl p-4 sm:p-5 flex flex-col justify-between">
+          <div>
+            <div class="flex items-center justify-between gap-2 mb-2">
+              <h2 class="text-sm sm:text-base font-bold text-white">ตารางล็อกเสียงค้างนิ่ง (Sustained Lock)</h2>
+              <button id="clearLockBtn" type="button" class="px-3 py-1 rounded-lg text-xs font-medium bg-slate-800 hover:bg-slate-700 text-slate-300 border border-slate-700 transition cursor-pointer">
+                ล้างค่าล็อก
+              </button>
+            </div>
+            <div class="grid grid-cols-2 gap-3 my-3 bg-[#05030e] border border-indigo-500/30 rounded-xl p-3.5">
+              <div>
+                <div class="text-[11px] text-indigo-300">โน้ตที่ล็อกค้างล่าสุด</div>
+                <div id="lockedNote" class="text-2xl font-extrabold text-white mt-0.5 font-mono tabular-nums">--</div>
+              </div>
+              <div>
+                <div class="text-[11px] text-indigo-300">ความถี่นิ่ง (Locked Hz)</div>
+                <div id="lockedFreq" class="text-2xl font-extrabold text-indigo-400 mt-0.5 font-mono tabular-nums">--.- Hz</div>
+              </div>
+            </div>
+            <div class="overflow-x-auto">
+              <table class="w-full text-left text-xs">
+                <thead>
+                  <tr class="border-b border-slate-800 text-slate-400">
+                    <th class="py-2 pr-2">#</th>
+                    <th class="py-2 px-2">โน้ตที่ล็อก</th>
+                    <th class="py-2 px-2">ความถี่ (Hz)</th>
+                    <th class="py-2 pl-2 text-right">ระยะเวลา</th>
+                  </tr>
+                </thead>
+                <tbody id="lockedHistoryBody" class="divide-y divide-slate-800/60 text-slate-200"></tbody>
+              </table>
+            </div>
+          </div>
+        </div>
+
+        <div class="glass-panel rounded-2xl p-4 sm:p-5 flex flex-col justify-between">
+          <div>
+            <div class="flex items-center justify-between gap-2 mb-2">
+              <h2 class="text-sm sm:text-base font-bold text-white">ความถี่เลเยอร์ซ้อน (Harmonic Layers)</h2>
+              <button id="lockLayersBtn" type="button" class="px-3 py-1 rounded-lg text-xs font-medium bg-fuchsia-500/20 hover:bg-fuchsia-500/30 text-fuchsia-200 border border-fuchsia-500/40 transition cursor-pointer">
+                แช่แข็งเลเยอร์: ปิด
+              </button>
+            </div>
+            <div class="overflow-x-auto mt-3">
+              <table class="w-full text-left text-xs">
+                <thead>
+                  <tr class="border-b border-slate-800 text-slate-400">
+                    <th class="py-2 pr-2">เลเยอร์</th>
+                    <th class="py-2 px-2">โน้ต</th>
+                    <th class="py-2 px-2">ความถี่ (Hz)</th>
+                    <th class="py-2 pl-2 text-right">ความเข้ม</th>
+                  </tr>
+                </thead>
+                <tbody id="layerStackBody" class="divide-y divide-slate-800/60 text-slate-200"></tbody>
+              </table>
+            </div>
+          </div>
+          <div class="mt-4 pt-3 border-t border-slate-800/80 text-[11px] text-slate-400 flex items-center justify-between">
+            <span>เพดานสแกน: <strong class="text-fuchsia-300">94,000 Hz</strong></span>
+            <span id="nyquistWarning" class="text-slate-400">พร้อมสแกนความถี่สูง</span>
+          </div>
+        </div>
+      </div>
+    </div>
+
+    <!-- CHANNEL 4: AI VOCAL VS MUSIC & ALL INSTRUMENTS -->
+    <div id="tab-ai" class="tab-panel hidden space-y-4">
+      <section class="glass-panel rounded-2xl p-4 sm:p-5 space-y-4">
+        <div class="flex flex-col sm:flex-row sm:items-center justify-between gap-2">
+          <div>
+            <h2 class="text-base font-bold text-white">AI แยกเสียงร้อง vs ดนตรี & ตรวจจับเครื่องดนตรีทุกชิ้น</h2>
+            <p class="text-xs text-slate-400 mt-0.5">วิเคราะห์สัดส่วนเสียงร้องและเครื่องดนตรี 8 กลุ่มพร้อมกัน</p>
+          </div>
+          <span id="aiDominantSourceBadge" class="text-xs font-bold px-3 py-1.5 rounded-xl bg-slate-900 text-emerald-300 border border-emerald-500/30">
+            สถานะสัญญาณ: รอวิเคราะห์
+          </span>
+        </div>
+
+        <div class="grid grid-cols-1 md:grid-cols-2 gap-4 bg-[#05030e] border border-purple-500/30 rounded-xl p-4">
+          <div>
+            <div class="flex items-center justify-between text-xs mb-1.5">
+              <span class="font-bold text-amber-300">🎤 สัดส่วนเสียงร้อง (Human Vocal)</span>
+              <span id="vocalRatioText" class="font-mono font-bold text-amber-400">0%</span>
+            </div>
+            <div class="w-full h-3 bg-slate-800 rounded-full overflow-hidden">
+              <div id="vocalRatioBar" class="h-full bg-gradient-to-r from-amber-500 to-yellow-300 w-0 transition-all duration-150"></div>
+            </div>
+          </div>
+
+          <div>
+            <div class="flex items-center justify-between text-xs mb-1.5">
+              <span class="font-bold text-sky-300">🎸 สัดส่วนเสียงดนตรี (Instrumental)</span>
+              <span id="musicRatioText" class="font-mono font-bold text-sky-400">0%</span>
+            </div>
+            <div class="w-full h-3 bg-slate-800 rounded-full overflow-hidden">
+              <div id="musicRatioBar" class="h-full bg-gradient-to-r from-sky-500 to-indigo-400 w-0 transition-all duration-150"></div>
+            </div>
+          </div>
+        </div>
+
+        <div id="instrumentGrid" class="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-4 gap-3"></div>
+      </section>
+    </div>
+
+    <!-- CHANNEL 5: SETTINGS, WIRED MIC GAIN, DUAL PORTS & JSON -->
+    <div id="tab-settings" class="tab-panel hidden space-y-4">
+      <section class="glass-panel rounded-2xl p-4 sm:p-5 space-y-5">
+        <div class="grid grid-cols-1 md:grid-cols-3 gap-5 items-center">
+          <div>
+            <label for="gateSlider" class="flex items-center justify-between text-xs font-medium text-slate-300 mb-2">
+              <span>เกณฑ์ตัดเสียงรบกวน (Noise Gate)</span>
+              <span id="gateValue" class="text-amber-400 font-semibold font-mono tabular-nums">-52 dB</span>
+            </label>
+            <input id="gateSlider" type="range" min="-80" max="-15" step="1" value="-52" class="w-full accent-amber-400 cursor-pointer" />
+          </div>
+
+          <div>
+            <label for="delaySlider" class="flex items-center justify-between text-xs font-medium text-slate-300 mb-2">
+              <span>ดีเลย์หน่วงตัวเลขให้นิ่ง (Display Delay)</span>
+              <span id="delayValue" class="text-amber-400 font-semibold font-mono tabular-nums">120 ms (ช้า/นิ่ง)</span>
+            </label>
+            <input id="delaySlider" type="range" min="16" max="400" step="16" value="120" class="w-full accent-amber-400 cursor-pointer" />
+          </div>
+
+          <div>
+            <label for="gainSlider" class="flex items-center justify-between text-xs font-medium text-slate-300 mb-2">
+              <span>ขยายสัญญาณไมค์สาย (Pre-Amp Gain)</span>
+              <span id="gainValue" class="text-amber-400 font-semibold font-mono tabular-nums">1.4x (Auto)</span>
+            </label>
+            <input id="gainSlider" type="range" min="0.5" max="3.0" step="0.1" value="1.4" class="w-full accent-amber-400 cursor-pointer" />
+          </div>
+        </div>
+
+        <div class="flex flex-wrap items-center justify-between gap-3 pt-2">
+          <div class="flex flex-wrap items-center gap-2">
+            <button id="noiseShieldBtn" type="button" class="px-3.5 py-2 rounded-xl text-xs font-semibold bg-sky-500/20 text-sky-200 border border-sky-500/40 hover:bg-sky-500/30 transition cursor-pointer">
+              โหมดกันเสียงรบกวน: เปิด (DSP Filter)
+            </button>
+            <button id="holdPeakBtn" type="button" class="px-3.5 py-2 rounded-xl text-xs font-semibold bg-emerald-500/15 text-emerald-300 border border-emerald-500/30 hover:bg-emerald-500/25 transition cursor-pointer">
+              โหมดจับพีคสูง: เปิดอยู่
+            </button>
+            <button id="muscleGuardBtn" type="button" class="px-3.5 py-2 rounded-xl text-xs font-bold bg-emerald-500 text-slate-950 border border-emerald-400 hover:bg-emerald-400 transition cursor-pointer">
+              คัดกรองกล้ามเนื้อคอ (Muscle Memory): เปิด
+            </button>
+          </div>
+
+          <button id="exportJsonBtn" type="button" class="px-4 py-2 rounded-xl text-xs font-semibold bg-slate-800 hover:bg-slate-700 text-amber-300 border border-amber-500/30 transition cursor-pointer">
+            คัดลอกค่า JSON สำหรับต่อเข้าเกม
+          </button>
+        </div>
+
+        <div class="pt-4 border-t border-purple-500/20 flex flex-col sm:flex-row sm:items-center justify-between gap-3">
+          <div class="text-xs text-slate-400">
+            <strong class="text-slate-200">โหมดการตรวจจับสัญญาณ:</strong>
+          </div>
+          <div class="flex flex-wrap gap-2">
+            <button type="button" data-mode="hybrid" class="mode-btn px-3 py-1.5 rounded-lg text-xs font-semibold bg-amber-500 text-slate-950 transition cursor-pointer">
+              1. ครบทุกระบบ (YIN + 94kHz)
+            </button>
+            <button type="button" data-mode="note-only" class="mode-btn px-3 py-1.5 rounded-lg text-xs font-semibold bg-slate-800 text-slate-300 border border-slate-700 hover:bg-slate-700 transition cursor-pointer">
+              2. จับเฉพาะโน้ตเสถียร (YIN Pure)
+            </button>
+            <button type="button" data-mode="vocal-only" class="mode-btn px-3 py-1.5 rounded-lg text-xs font-semibold bg-slate-800 text-slate-300 border border-slate-700 hover:bg-slate-700 transition cursor-pointer">
+              3. เอาแค่เสียงร้อง (AI Isolation)
+            </button>
+          </div>
+        </div>
+
+        <!-- Dual Port Isolation Status -->
+        <div class="pt-3 border-t border-purple-500/20 grid grid-cols-1 sm:grid-cols-2 gap-3 text-xs">
+          <div class="bg-[#05030e] border border-emerald-500/30 rounded-xl p-3 flex items-center justify-between">
+            <div>
+              <span class="text-[11px] font-bold text-emerald-300 block">PORT A: พอร์ตกล้ามเนื้อเส้นเสียงมนุษย์</span>
+              <span id="portAVocalStatus" class="text-slate-400 text-[11px]">รอจับคลื่นกล้ามเนื้อคอ...</span>
+            </div>
+            <span id="portAVocalBadge" class="px-2.5 py-1 rounded-lg font-mono text-[11px] bg-slate-800 text-slate-400">STANDBY</span>
+          </div>
+          <div class="bg-[#05030e] border border-sky-500/30 rounded-xl p-3 flex items-center justify-between">
+            <div>
+              <span class="text-[11px] font-bold text-sky-300 block">PORT B: พอร์ตดนตรี / ดีดนิ้ว / ข้ามขั้น</span>
+              <span id="portBRejectedInfo" class="text-slate-400 text-[11px]">ยังไม่มีเสียงรบกวน</span>
+            </div>
+            <span id="portBRejectedHz" class="px-2.5 py-1 rounded-lg font-mono text-[11px] bg-slate-800 text-sky-300">-- Hz</span>
+          </div>
+        </div>
+      </section>
+    </div>
+  </div>
+
+  <script>
+    /**
+     * Sonic Arcanum Pro — 94kHz Precision Vocal & Acoustic Studio
+     * ใช้ YIN Pitch Detection Algorithm (CMNDF) + Parabolic Interpolation
+     * รองรับไมค์มีสายทุกประเภท (3.5mm TRRS / USB Type-C Hi-Res / Built-in)
+     * พร้อมระบบบันทึกคลิปเสียง (Audio Clip Recorder), Holographic Core และ 7 Chakra Resonance
+     */
+    (function () {
+      const MAX_SCAN_HZ = 94000;
+      const NOTE_NAMES = ['C', 'C#', 'D', 'D#', 'E', 'F', 'F#', 'G', 'G#', 'A', 'A#', 'B'];
+      const OCTAVE_BENCHMARKS = [
+        { octave: 2, label: 'Octave 2 (Low / Sub)', minHz: 65.4, maxHz: 123.5 },
+        { octave: 3, label: 'Octave 3 (Chest / Mid)', minHz: 130.8, maxHz: 246.9 },
+        { octave: 4, label: 'Octave 4 (Middle)', minHz: 261.6, maxHz: 493.9 },
+        { octave: 5, label: 'Octave 5 (High Belt / Head)', minHz: 523.3, maxHz: 987.8 },
+        { octave: 6, label: 'Octave 6 (Whistle Entry)', minHz: 1046.5, maxHz: 1975.5 },
+        { octave: 7, label: 'Octave 7 (High Whistle)', minHz: 2093.0, maxHz: 3951.1 },
+        { octave: 8, label: 'Octave 8 (Extreme Whistle)', minHz: 4186.0, maxHz: 7902.1 },
+        { octave: 9, label: 'Octave 9–11 (Condenser 94kHz)', minHz: 8372.0, maxHz: 94000.0 }
+      ];
+
+      const CHAKRA_LEVELS = [
+        { id: 'crown', name: 'Crown Chakra (กระหม่อม)', range: 'Octave 8–11 (4.1k–94kHz)', minHz: 4186, color: 'bg-purple-500', text: 'text-purple-300', icon: '👑' },
+        { id: 'thirdeye', name: 'Third Eye (ตาที่สาม)', range: 'Octave 7 (2k–4.1kHz)', minHz: 2093, color: 'bg-indigo-500', text: 'text-indigo-300', icon: '👁️' },
+        { id: 'throat', name: 'Throat Chakra (ลำคอ/หวีด)', range: 'Octave 6 (1k–2kHz)', minHz: 1046.5, color: 'bg-sky-400', text: 'text-sky-300', icon: '💠' },
+        { id: 'heart', name: 'Heart Chakra (หัวใจ/เบลต์)', range: 'Octave 5 (523–987Hz)', minHz: 523.3, color: 'bg-emerald-400', text: 'text-emerald-300', icon: '💚' },
+        { id: 'solar', name: 'Solar Plexus (พลังกลาง)', range: 'Octave 4 (261–493Hz)', minHz: 261.6, color: 'bg-amber-400', text: 'text-amber-300', icon: '☀️' },
+        { id: 'sacral', name: 'Sacral Chakra (เสียงพูด)', range: 'Octave 3 (130–246Hz)', minHz: 130.8, color: 'bg-orange-500', text: 'text-orange-300', icon: '🧡' },
+        { id: 'root', name: 'Root Chakra (ฐานเบส)', range: 'Octave 2 (65–123Hz)', minHz: 55, color: 'bg-rose-600', text: 'text-rose-300', icon: '❤️' }
+      ];
+
+      // DOM elements
+      const micSelect = document.getElementById('micSelect');
+      const toggleMicBtn = document.getElementById('toggleMicBtn');
+      const recordClipBtn = document.getElementById('recordClipBtn');
+      const resetPeakBtn = document.getElementById('resetPeakBtn');
+      const stopSimBtn = document.getElementById('stopSimBtn');
+      const simBtns = document.querySelectorAll('.sim-btn');
+      const holdPeakBtn = document.getElementById('holdPeakBtn');
+      const warmupModeBtn = document.getElementById('warmupModeBtn');
+      const resetUnlockBtn = document.getElementById('resetUnlockBtn');
+      const warmupMissionTextEl = document.getElementById('warmupMissionText');
+      const maxUnlockedLabelEl = document.getElementById('maxUnlockedLabel');
+      const octaveUnlockStepsEl = document.getElementById('octaveUnlockSteps');
+      const wiredProfileBadgeEl = document.getElementById('wiredProfileBadge');
+
+      // Navigation & Core Orb DOM
+      const navTabBtns = document.querySelectorAll('.nav-tab-btn');
+      const tabPanels = document.querySelectorAll('.tab-panel');
+      const avatarUploadInput = document.getElementById('avatarUploadInput');
+      const resetAvatarBtn = document.getElementById('resetAvatarBtn');
+      const customAvatarImg = document.getElementById('customAvatarImg');
+      const coreOrbCanvas = document.getElementById('coreOrbCanvas');
+      const coreCtx = coreOrbCanvas.getContext('2d');
+      const avatarFrame = document.getElementById('avatarFrame');
+      const stageAuraBg = document.getElementById('stageAuraBg');
+      const emojiBurstContainer = document.getElementById('emojiBurstContainer');
+      const companionMoodBadgeEl = document.getElementById('companionMoodBadge');
+      const companionEmojiNowEl = document.getElementById('companionEmojiNow');
+      const companionSpeechTextEl = document.getElementById('companionSpeechText');
+      const chakraBarListEl = document.getElementById('chakraBarList');
+      const activeChakraLabelEl = document.getElementById('activeChakraLabel');
+
+      // Recorded Clips DOM
+      const recordedClipsListEl = document.getElementById('recordedClipsList');
+      const clipCountBadgeEl = document.getElementById('clipCountBadge');
+      const clearClipsBtn = document.getElementById('clearClipsBtn');
+
+      const muscleGuardBtn = document.getElementById('muscleGuardBtn');
+      const noiseShieldBtn = document.getElementById('noiseShieldBtn');
+      const clearLockBtn = document.getElementById('clearLockBtn');
+      const lockLayersBtn = document.getElementById('lockLayersBtn');
+      const exportJsonBtn = document.getElementById('exportJsonBtn');
+      const modeBtns = document.querySelectorAll('.mode-btn');
+      const statusBanner = document.getElementById('statusBanner');
+      const httpsStatusBadge = document.getElementById('httpsStatusBadge');
+      const portAVocalStatusEl = document.getElementById('portAVocalStatus');
+      const portAVocalBadgeEl = document.getElementById('portAVocalBadge');
+      const portBRejectedInfoEl = document.getElementById('portBRejectedInfo');
+      const portBRejectedHzEl = document.getElementById('portBRejectedHz');
+
+      const currentFreqEl = document.getElementById('currentFreq');
+      const currentNoteEl = document.getElementById('currentNote');
+      const centsOffsetEl = document.getElementById('centsOffset');
+      const registerBadgeEl = document.getElementById('registerBadge');
+      const peakFreqEl = document.getElementById('peakFreq');
+      const peakNoteEl = document.getElementById('peakNote');
+      const volumeDbEl = document.getElementById('volumeDb');
+      const volumeBarEl = document.getElementById('volumeBar');
+      const sampleRateLabelEl = document.getElementById('sampleRateLabel');
+      const nyquistWarningEl = document.getElementById('nyquistWarning');
+      const octaveListEl = document.getElementById('octaveList');
+
+      // AI Vocal & Instrument Classifier DOM
+      const aiDominantSourceBadgeEl = document.getElementById('aiDominantSourceBadge');
+      const vocalRatioTextEl = document.getElementById('vocalRatioText');
+      const vocalRatioBarEl = document.getElementById('vocalRatioBar');
+      const musicRatioTextEl = document.getElementById('musicRatioText');
+      const musicRatioBarEl = document.getElementById('musicRatioBar');
+      const instrumentGridEl = document.getElementById('instrumentGrid');
+
+      // Multi-Speed Capture DOM
+      const speedFastFreqEl = document.getElementById('speedFastFreq');
+      const speedFastNoteEl = document.getElementById('speedFastNote');
+      const speedMidFreqEl = document.getElementById('speedMidFreq');
+      const speedMidNoteEl = document.getElementById('speedMidNote');
+      const speedSlowFreqEl = document.getElementById('speedSlowFreq');
+      const speedSlowNoteEl = document.getElementById('speedSlowNote');
+      const speedSlowLabelEl = document.getElementById('speedSlowLabel');
+
+      // Sustained Lock & Layers DOM
+      const lockedNoteEl = document.getElementById('lockedNote');
+      const lockedFreqEl = document.getElementById('lockedFreq');
+      const lockedHistoryBody = document.getElementById('lockedHistoryBody');
+      const layerStackBody = document.getElementById('layerStackBody');
+
+      const gateSlider = document.getElementById('gateSlider');
+      const gateValueEl = document.getElementById('gateValue');
+      const delaySlider = document.getElementById('delaySlider');
+      const delayValueEl = document.getElementById('delayValue');
+      const gainSlider = document.getElementById('gainSlider');
+      const gainValueEl = document.getElementById('gainValue');
+
+      const canvas = document.getElementById('spectrumCanvas');
+      const ctx = canvas.getContext('2d');
+
+      // Audio nodes & state
+      let audioCtx = null;
+      let analyser = null;
+      let preampGainNode = null;
+      let highPassFilter = null;
+      let humNotchFilter = null;
+      let micStream = null;
+      let micSource = null;
+      let timeDomainData = null;
+      let freqDomainData = null;
+      let rafId = null;
+      let isRunning = false;
+
+      // Clip Recording state
+      let mediaRecorder = null;
+      let recordedChunks = [];
+      let isRecordingClip = false;
+      let clipRecordStartTime = 0;
+      let clipPeakHz = 0;
+      let clipPeakNote = '--';
+      let savedClips = [];
+
+      // Simulation Test Bot state
+      let simMode = null;
+      let simStartTime = 0;
+      let simRafId = null;
+      const SIM_SAMPLE_RATE = 192000;
+      const SIM_FFT_SIZE = 8192;
+
+      // Modes & toggles
+      let isPeakHoldEnabled = true;
+      let isProgressiveWarmupEnabled = true;
+      let isHumanMuscleGuardEnabled = true;
+      let isNoiseShieldEnabled = true;
+      let isLayersFrozen = false;
+      let detectionMode = 'hybrid';
+
+      // Companion & Orb Visual State
+      let currentCompanionState = 'idle';
+      let lastEmojiSpawnTime = 0;
+      let celebrateUntilTime = 0;
+      let orbPhase = 0;
+      let orbEnergyLevel = 0;
+
+      // Progressive Warm-up Unlock State
+      let maxUnlockedOctave = 3;
+      const warmedNotesByOctave = {
+        2: new Set(),
+        3: new Set(),
+        4: new Set(),
+        5: new Set(),
+        6: new Set(),
+        7: new Set(),
+        8: new Set()
+      };
+      let lastJumpWarningTime = 0;
+
+      // Human Vocal Muscle Memory Tracker
+      let vocalContinuityFrames = 0;
+      let lastRawCandidateHz = null;
+
+      const INSTRUMENT_PROFILES = [
+        { id: 'vocal', name: 'เสียงร้อง (Human Vocal / Whistle)', range: '85Hz – 16kHz+', icon: '🎤' },
+        { id: 'kick_bass', name: 'กลองกระเดื่อง / เบส (Kick & Bass)', range: '30Hz – 180Hz', icon: '🥁' },
+        { id: 'snare_perc', name: 'สแนร์ / เพอร์คัชชัน (Snare / Perc)', range: '180Hz – 2.5kHz', icon: '🪘' },
+        { id: 'guitar', name: 'กีตาร์ไฟฟ้า / โปร่ง (Guitar)', range: '82Hz – 5kHz', icon: '🎸' },
+        { id: 'piano_keys', name: 'เปียโน / คีย์บอร์ด (Piano / Keys)', range: '27Hz – 4.2kHz', icon: '🎹' },
+        { id: 'strings_pad', name: 'เครื่องสาย / ซินธ์แพด (Strings / Pad)', range: '130Hz – 8kHz', icon: '🎻' },
+        { id: 'brass_wind', name: 'เครื่องเป่าทองเหลือง/ลมไม้ (Brass/Wind)', range: '150Hz – 6kHz', icon: '🎺' },
+        { id: 'cymbal_hihat', name: 'ฉาบ / ไฮแฮท (Cymbals & Hi-Hat)', range: '6kHz – 20kHz+', icon: '✨' }
+      ];
+      let latestAiAnalysis = { vocalPct: 0, musicPct: 0, instruments: [] };
+      let prevFreqDomainData = null;
+
+      // Peak & history state
+      let peakHz = 0;
+      let peakNoteLabel = '--';
+      let pitchHistory = [];
+      const MAX_HISTORY = 140;
+
+      // Stabilization & Damping state
+      let recentPitchBuffer = [];
+      const MEDIAN_WINDOW_SIZE = 7;
+      let smoothedDisplayHz = null;
+      let lastUiUpdateTime = 0;
+      let lastLayerUpdateTime = 0;
+      let lastSilenceTime = 0;
+      let latestLayersSnapshot = [];
+
+      // 3-Speed Capture state
+      let midBuffer = [];
+      let slowBuffer = [];
+      let lastMidUpdateTime = 0;
+      let lastSlowUpdateTime = 0;
+      let latestFastHz = null;
+      let latestMidHz = null;
+      let latestSlowHz = null;
+
+      // Sustained note tracking state
+      let candidateMidi = null;
+      let candidateStartTime = 0;
+      let candidateFreqSamples = [];
+      let currentLockedHz = null;
+      let lockedHistory = [];
+      const SUSTAIN_THRESHOLD_MS = 450;
+
+      /**
+       * วาดลูกแก้วพลังงานโฮโลแกรม (Holographic Acoustic Core) แทนตัวละครวาดเส้น
+       */
+      function drawHolographicCore() {
+        if (!coreOrbCanvas || !coreCtx) return;
+        const size = 144;
+        if (coreOrbCanvas.width !== size * 2) {
+          coreOrbCanvas.width = size * 2;
+          coreOrbCanvas.height = size * 2;
+          coreCtx.setTransform(2, 0, 0, 2, 0, 0);
+        }
+
+        const cx = size / 2;
+        const cy = size / 2;
+        coreCtx.clearRect(0, 0, size, size);
+
+        orbPhase += 0.04 + orbEnergyLevel * 0.09;
+
+        const colorSchemes = {
+          idle: { core: '#a855f7', ring: '#38bdf8', glow: 'rgba(168, 85, 247, 0.35)' },
+          encourage: { core: '#10b981', ring: '#34d399', glow: 'rgba(16, 185, 129, 0.45)' },
+          clap: { core: '#f59e0b', ring: '#fde047', glow: 'rgba(245, 158, 11, 0.55)' },
+          wow: { core: '#e879f9', ring: '#fbbf24', glow: 'rgba(232, 121, 249, 0.7)' },
+          warn: { core: '#f43f5e', ring: '#fb7185', glow: 'rgba(244, 63, 94, 0.55)' }
+        };
+        const scheme = colorSchemes[currentCompanionState] || colorSchemes.idle;
+
+        // Outer Ambient Glow
+        const grad = coreCtx.createRadialGradient(cx, cy, 8, cx, cy, 62);
+        grad.addColorStop(0, scheme.glow);
+        grad.addColorStop(1, 'transparent');
+        coreCtx.fillStyle = grad;
+        coreCtx.beginPath();
+        coreCtx.arc(cx, cy, 64, 0, Math.PI * 2);
+        coreCtx.fill();
+
+        // Reactive Wave Rings (36-point circular waveform)
+        const baseRadius = 32 + orbEnergyLevel * 12;
+        coreCtx.beginPath();
+        const points = 48;
+        for (let i = 0; i <= points; i++) {
+          const angle = (i / points) * Math.PI * 2;
+          const wave =
+            Math.sin(angle * 4 + orbPhase) * (3 + orbEnergyLevel * 8) +
+            Math.cos(angle * 7 - orbPhase * 1.4) * (2 + orbEnergyLevel * 5);
+          const r = baseRadius + wave;
+          const x = cx + Math.cos(angle) * r;
+          const y = cy + Math.sin(angle) * r;
+          if (i === 0) coreCtx.moveTo(x, y);
+          else coreCtx.lineTo(x, y);
+        }
+        coreCtx.closePath();
+        coreCtx.strokeStyle = scheme.ring;
+        coreCtx.lineWidth = 2.5;
+        coreCtx.stroke();
+
+        // Inner Harmonic Ring
+        coreCtx.beginPath();
+        coreCtx.arc(cx, cy, Math.max(14, baseRadius - 9), 0, Math.PI * 2);
+        coreCtx.strokeStyle = scheme.core;
+        coreCtx.lineWidth = 1.5;
+        coreCtx.setLineDash([4, 4]);
+        coreCtx.stroke();
+        coreCtx.setLineDash([]);
+
+        // Center Crystal Core
+        const coreGrad = coreCtx.createRadialGradient(cx - 4, cy - 4, 2, cx, cy, 18);
+        coreGrad.addColorStop(0, '#ffffff');
+        coreGrad.addColorStop(0.5, scheme.ring);
+        coreGrad.addColorStop(1, scheme.core);
+        coreCtx.fillStyle = coreGrad;
+        coreCtx.beginPath();
+        coreCtx.arc(cx, cy, 14 + orbEnergyLevel * 4, 0, Math.PI * 2);
+        coreCtx.fill();
+
+        if (!isRunning && !simMode) {
+          requestAnimationFrame(drawHolographicCore);
+        }
+      }
+
+      function switchTab(targetTabId) {
+        tabPanels.forEach((panel) => {
+          panel.classList.toggle('hidden', panel.id !== targetTabId);
+        });
+        navTabBtns.forEach((btn) => {
+          const isActive = btn.dataset.tab === targetTabId;
+          btn.className = isActive
+            ? 'nav-tab-btn flex flex-col items-center justify-center p-2 sm:p-2.5 rounded-xl font-bold text-[11px] sm:text-xs bg-gradient-to-b from-amber-400 to-amber-600 text-slate-950 border border-amber-200 shadow-md transition cursor-pointer'
+            : 'nav-tab-btn flex flex-col items-center justify-center p-2 sm:p-2.5 rounded-xl font-bold text-[11px] sm:text-xs bg-[#130e30] hover:bg-[#1e164a] text-purple-200 border border-purple-500/30 transition cursor-pointer';
+        });
+        if (targetTabId === 'tab-home') {
+          resizeCanvas();
+        }
+      }
+
+      function spawnFloatingEmoji(emojiChar) {
+        const el = document.createElement('span');
+        el.textContent = emojiChar;
+        el.className = 'emoji-pop absolute text-xl select-none pointer-events-none';
+        el.style.left = `${15 + Math.random() * 68}%`;
+        el.style.bottom = '18%';
+        emojiBurstContainer.appendChild(el);
+        setTimeout(() => el.remove(), 1350);
+      }
+
+      function updateCompanionReaction(pitchHz, noteInfo, warningReason = null) {
+        const now = performance.now();
+        let nextState = 'idle';
+
+        if (warningReason) {
+          nextState = 'warn';
+          orbEnergyLevel = 0.7;
+        } else if (now < celebrateUntilTime) {
+          nextState = 'clap';
+          orbEnergyLevel = 0.85;
+        } else if (pitchHz && pitchHz >= 1046.5) {
+          nextState = 'wow';
+          orbEnergyLevel = 1.0;
+        } else if (pitchHz) {
+          nextState = 'encourage';
+          orbEnergyLevel = 0.5;
+        } else {
+          orbEnergyLevel = 0.08;
+        }
+
+        if (nextState !== 'idle' && now - lastEmojiSpawnTime > 1000) {
+          lastEmojiSpawnTime = now;
+          const emojiMap = {
+            encourage: ['✌️', '✨', '🎵', '💪'],
+            clap: ['👏', '🎉', '🌟', '🔥'],
+            wow: ['🤩', '⚡', '👑', '🔥'],
+            warn: ['⚠️', '🛡️', '💦']
+          };
+          const list = emojiMap[nextState] || ['✨'];
+          spawnFloatingEmoji(list[Math.floor(Math.random() * list.length)]);
+        }
+
+        if (nextState === currentCompanionState && nextState !== 'wow' && nextState !== 'encourage') {
+          return;
+        }
+        currentCompanionState = nextState;
+
+        if (nextState === 'idle') {
+          avatarFrame.style.borderColor = 'rgba(251, 191, 36, 0.55)';
+          stageAuraBg.style.background = 'radial-gradient(circle at 25% 50%, #7c3aed, transparent 65%)';
+          companionMoodBadgeEl.textContent = '⚡ YIN STUDIO READY';
+          companionMoodBadgeEl.className = 'text-[10px] font-black uppercase px-2 py-0.5 rounded bg-purple-500/20 text-purple-200';
+          companionEmojiNowEl.textContent = '🎙️✨';
+          companionSpeechTextEl.textContent = 'พร้อมวัดเสียงความละเอียดสูงแล้ว! เปล่งเสียงหรือกดอัดคลิปเพื่อวิเคราะห์ได้เลยครับ';
+        } else if (nextState === 'encourage') {
+          avatarFrame.style.borderColor = '#34d399';
+          stageAuraBg.style.background = 'radial-gradient(circle at 25% 50%, #10b981, transparent 65%)';
+          companionMoodBadgeEl.textContent = '✌️ จับพิทช์นิ่งเสถียร';
+          companionMoodBadgeEl.className = 'text-[10px] font-black uppercase px-2 py-0.5 rounded bg-emerald-500/20 text-emerald-300';
+          companionEmojiNowEl.textContent = '✌️😊✨';
+          companionSpeechTextEl.textContent = `จับโน้ต ${noteInfo ? noteInfo.fullName : ''} ได้นิ่งมากครับ! ค่อยๆ ไล่สเกลขึ้นไปเรื่อยๆ เลย สู้ๆ ✌️`;
+        } else if (nextState === 'clap') {
+          avatarFrame.style.borderColor = '#fbbf24';
+          stageAuraBg.style.background = 'radial-gradient(circle at 25% 50%, #f59e0b, transparent 65%)';
+          companionMoodBadgeEl.textContent = '👏 ปลดล็อกด่านสำเร็จ!';
+          companionMoodBadgeEl.className = 'text-[10px] font-black uppercase px-2 py-0.5 rounded bg-amber-400/25 text-amber-200';
+          companionEmojiNowEl.textContent = '👏🎉🌟';
+          companionSpeechTextEl.textContent = `ยอดเยี่ยมครับ! วอร์มผ่านและปลดล็อกถึง Octave ${maxUnlockedOctave} แล้ว 👏🎉`;
+        } else if (nextState === 'wow') {
+          avatarFrame.style.borderColor = '#e879f9';
+          stageAuraBg.style.background = 'radial-gradient(circle at 25% 50%, #d946ef, transparent 65%)';
+          companionMoodBadgeEl.textContent = '🤩 WHISTLE OVERDRIVE';
+          companionMoodBadgeEl.className = 'text-[10px] font-black uppercase px-2 py-0.5 rounded bg-fuchsia-500/30 text-fuchsia-200';
+          companionEmojiNowEl.textContent = '🤩⚡👑';
+          companionSpeechTextEl.textContent = `สุดยอด! ทะลุขึ้น ${noteInfo ? noteInfo.fullName : ''} (${pitchHz.toFixed(0)} Hz) ออร่าจักระสว่างเต็มพิกัด 🤩🔥`;
+        } else if (nextState === 'warn') {
+          avatarFrame.style.borderColor = '#f43f5e';
+          stageAuraBg.style.background = 'radial-gradient(circle at 25% 50%, #e11d48, transparent 65%)';
+          companionMoodBadgeEl.textContent = '⚠️ เตือนวอร์มเสียงก่อน';
+          companionMoodBadgeEl.className = 'text-[10px] font-black uppercase px-2 py-0.5 rounded bg-rose-500/25 text-rose-200';
+          companionEmojiNowEl.textContent = '⚠️🛡️💦';
+          companionSpeechTextEl.textContent = `เดี๋ยวก่อนครับ! อย่าเพิ่งโดดข้ามขั้น มาไล่วอร์มให้ถึง B${maxUnlockedOctave} ก่อนนะ`;
+        }
+      }
+
+      function renderChakraMap(pitchHz = null) {
+        let activeChakra = null;
+        if (pitchHz) {
+          activeChakra = CHAKRA_LEVELS.find((c) => pitchHz >= c.minHz) || CHAKRA_LEVELS[CHAKRA_LEVELS.length - 1];
+        }
+        activeChakraLabelEl.textContent = activeChakra ? `${activeChakra.icon} ${activeChakra.name}` : 'รอปลุกพลังจักระ';
+
+        chakraBarListEl.innerHTML = CHAKRA_LEVELS.map((c) => {
+          const isLit = pitchHz !== null && pitchHz >= c.minHz;
+          const isCurrent = activeChakra && activeChakra.id === c.id;
+          return `
+            <div class="flex items-center justify-between px-2.5 py-1 rounded-lg border text-[11px] transition ${
+              isCurrent
+                ? 'bg-purple-900/70 border-amber-400 text-white shadow-sm shadow-amber-400/20'
+                : isLit
+                ? 'bg-slate-900/90 border-purple-500/40 text-slate-200'
+                : 'bg-slate-950/50 border-slate-800/70 text-slate-500'
+            }">
+              <div class="flex items-center gap-2 truncate">
+                <span class="w-2.5 h-2.5 rounded-full ${isLit ? c.color : 'bg-slate-700'}"></span>
+                <span class="font-bold truncate ${isCurrent ? c.text : ''}">${c.name}</span>
+              </div>
+              <span class="font-mono text-[10px] shrink-0 ml-2">${c.range}</span>
+            </div>
+          `;
+        }).join('');
+      }
+
+      function checkEnvironmentSecurity() {
+        if (window.isSecureContext) {
+          httpsStatusBadge.textContent = '✓ พร้อมเปิดไมค์';
+          httpsStatusBadge.className = 'px-2 py-0.5 rounded text-[10px] font-medium bg-emerald-500/15 text-emerald-300 border border-emerald-500/30';
+        } else {
+          httpsStatusBadge.textContent = '⚠ โหมดทดสอบ/ออฟไลน์';
+          httpsStatusBadge.className = 'px-2 py-0.5 rounded text-[10px] font-medium bg-amber-500/15 text-amber-300 border border-amber-500/30';
+        }
+      }
+
+      function showStatus(message, type = 'info') {
+        statusBanner.classList.remove(
+          'hidden',
+          'bg-rose-500/15', 'border-rose-500/40', 'text-rose-200',
+          'bg-amber-500/15', 'border-amber-500/40', 'text-amber-200',
+          'bg-emerald-500/15', 'border-emerald-500/40', 'text-emerald-200'
+        );
+        if (type === 'error') {
+          statusBanner.classList.add('bg-rose-500/15', 'border-rose-500/40', 'text-rose-200');
+        } else if (type === 'success') {
+          statusBanner.classList.add('bg-emerald-500/15', 'border-emerald-500/40', 'text-emerald-200');
+        } else {
+          statusBanner.classList.add('bg-amber-500/15', 'border-amber-500/40', 'text-amber-200');
+        }
+        statusBanner.textContent = message;
+      }
+
+      /**
+       * ระบบบันทึกคลิปเสียงพร้อมค่าพีคสูงสุด (Audio Clip Recorder)
+       */
+      function renderRecordedClips() {
+        clipCountBadgeEl.textContent = `${savedClips.length} คลิป`;
+        if (savedClips.length === 0) {
+          recordedClipsListEl.innerHTML = `
+            <div class="col-span-full py-6 text-center text-xs text-slate-500 bg-[#05030e]/70 border border-dashed border-slate-800 rounded-xl">
+              ยังไม่มีคลิปที่บันทึกไว้ — เปิดไมค์แล้วกดปุ่ม <strong>"⏺ อัดคลิปเสียง"</strong> เพื่อเริ่มอัดคลิปแรกของคุณปูได้เลยครับ
+            </div>
+          `;
+          return;
+        }
+
+        recordedClipsListEl.innerHTML = savedClips
+          .map(
+            (clip, index) => `
+            <div class="bg-[#05030e] border border-purple-500/30 rounded-xl p-3.5 space-y-2.5">
+              <div class="flex items-center justify-between gap-2">
+                <div>
+                  <span class="text-xs font-extrabold text-white">คลิปที่ #${savedClips.length - index}</span>
+                  <span class="text-[11px] text-slate-400 ml-2">${clip.timeStr} (${clip.durationSec}s)</span>
+                </div>
+                <span class="px-2 py-0.5 rounded bg-emerald-500/15 text-emerald-300 font-mono text-[11px] font-bold">
+                  พีค: ${clip.peakNote} (${clip.peakHz} Hz)
+                </span>
+              </div>
+              <audio controls src="${clip.url}" class="w-full h-8 rounded-lg"></audio>
+              <div class="flex items-center justify-between text-[11px]">
+                <span class="text-slate-400">โปรไฟล์: ${clip.micProfile}</span>
+                <a href="${clip.url}" download="sonic-arcanum-clip-${savedClips.length - index}.webm" class="px-2.5 py-1 rounded-lg bg-amber-500/20 hover:bg-amber-500/30 text-amber-300 font-semibold border border-amber-500/30 transition">
+                  ⬇ ดาวน์โหลดคลิป
+                </a>
+              </div>
+            </div>
+          `
+          )
+          .join('');
+      }
+
+      async function toggleClipRecording() {
+        if (isRecordingClip && mediaRecorder) {
+          mediaRecorder.stop();
+          isRecordingClip = false;
+          recordClipBtn.textContent = '⏺ อัดคลิปเสียง';
+          recordClipBtn.className = 'px-3.5 py-2.5 rounded-xl font-bold text-xs bg-rose-500/20 hover:bg-rose-500/30 text-rose-200 border border-rose-500/40 active:scale-[0.97] transition cursor-pointer';
+          return;
+        }
+
+        if (!isRunning || !micStream) {
+          await startMicrophone();
+          if (!isRunning || !micStream) return;
+        }
+
+        if (typeof MediaRecorder === 'undefined') {
+          showStatus('เบราว์เซอร์นี้ไม่รองรับการอัดเสียงผ่าน MediaRecorder', 'error');
+          return;
+        }
+
+        try {
+          recordedChunks = [];
+          clipPeakHz = 0;
+          clipPeakNote = '--';
+          clipRecordStartTime = performance.now();
+
+          mediaRecorder = new MediaRecorder(micStream);
+          mediaRecorder.ondataavailable = (e) => {
+            if (e.data && e.data.size > 0) recordedChunks.push(e.data);
+          };
+          mediaRecorder.onstop = () => {
+            const blob = new Blob(recordedChunks, { type: mediaRecorder.mimeType || 'audio/webm' });
+            const url = URL.createObjectURL(blob);
+            const durationSec = ((performance.now() - clipRecordStartTime) / 1000).toFixed(1);
+            savedClips.unshift({
+              url,
+              durationSec,
+              timeStr: new Date().toLocaleTimeString('th-TH', { hour: '2-digit', minute: '2-digit', second: '2-digit' }),
+              peakHz: clipPeakHz > 0 ? clipPeakHz.toFixed(1) : '--',
+              peakNote: clipPeakNote,
+              micProfile: wiredProfileBadgeEl.textContent
+            });
+            renderRecordedClips();
+            switchTab('tab-home');
+            showStatus(`บันทึกคลิปเสียงสำเร็จ (${durationSec} วินาที | พีคสูงสุด ${clipPeakNote})! กดฟังหรือดาวน์โหลดด้านล่างได้เลย`, 'success');
+          };
+
+          mediaRecorder.start();
+          isRecordingClip = true;
+          recordClipBtn.textContent = '⏹ หยุด & บันทึกคลิป';
+          recordClipBtn.className = 'px-3.5 py-2.5 rounded-xl font-extrabold text-xs bg-rose-600 text-white animate-pulse border border-rose-300 cursor-pointer';
+          showStatus('กำลังอัดคลิปเสียง... ร้องหรือไล่สเกลได้เลย เสร็จแล้วกด "⏹ หยุด & บันทึกคลิป"', 'info');
+        } catch (err) {
+          showStatus(`ไม่สามารถเริ่มอัดคลิปได้: ${err.message}`, 'error');
+        }
+      }
+
+      function renderOctaveUnlockProgress() {
+        const effectiveMax = isProgressiveWarmupEnabled ? maxUnlockedOctave : 11;
+        maxUnlockedLabelEl.textContent = isProgressiveWarmupEnabled
+          ? (maxUnlockedOctave >= 9 ? 'Octave 9–11 (ปลดล็อกครบ!)' : `Octave ${maxUnlockedOctave}`)
+          : 'อิสระทุกออคเทฟ (Bypass)';
+
+        if (!isProgressiveWarmupEnabled) {
+          warmupMissionTextEl.textContent = 'โหมดอิสระ: สามารถวัดข้ามไป Octave 6–10+ ได้ทันทีโดยไม่ต้องวอร์ม';
+        } else if (maxUnlockedOctave < 6) {
+          const targetOct = maxUnlockedOctave;
+          const count = warmedNotesByOctave[targetOct] ? warmedNotesByOctave[targetOct].size : 0;
+          warmupMissionTextEl.textContent = `ไล่วอร์มเสียงช่วง Octave ${targetOct} (เก็บแล้ว ${count} โน้ต) และร้องให้ถึงโน้ต B${targetOct} เพื่อปลดล็อก Octave ${targetOct + 1}`;
+        } else if (maxUnlockedOctave < 9) {
+          warmupMissionTextEl.textContent = `ปลดล็อกโซน Whistle แล้ว! ร้องให้ถึง B${maxUnlockedOctave} เพื่อเปิดเพดาน Octave ${maxUnlockedOctave + 1} ต่อไป`;
+        } else {
+          warmupMissionTextEl.textContent = 'ยอดเยี่ยม! วอร์มปลดล็อกครบทุกออคเทฟจนถึงเพดานสูงสุด 94,000 Hz เรียบร้อยแล้ว';
+        }
+
+        const stages = [2, 3, 4, 5, 6, 7, 8];
+        octaveUnlockStepsEl.innerHTML = stages
+          .map((oct) => {
+            const isUnlocked = oct <= effectiveMax;
+            const isCurrentTarget = isProgressiveWarmupEnabled && oct === maxUnlockedOctave;
+            const notesSet = warmedNotesByOctave[oct] || new Set();
+            const notesCount = notesSet.size;
+            const hasB = notesSet.has('B');
+
+            let cardStyle = 'bg-slate-950/70 border-slate-800 text-slate-500';
+            let statusText = `🔒 ล็อก (ต้องผ่าน B${oct - 1})`;
+            if (isUnlocked) {
+              if (isCurrentTarget) {
+                cardStyle = 'bg-amber-500/15 border-amber-400/60 text-amber-200';
+                statusText = `🎯 กำลังวอร์ม (${notesCount}/12 โน้ต)`;
+              } else {
+                cardStyle = 'bg-emerald-500/15 border-emerald-500/40 text-emerald-200';
+                statusText = hasB ? `✅ ผ่าน B${oct} แล้ว` : `🔓 ปลดล็อกแล้ว`;
+              }
+            }
+
+            return `
+              <div class="rounded-xl p-2.5 border transition ${cardStyle}">
+                <div class="flex items-center justify-between text-xs font-bold">
+                  <span>Octave ${oct}${oct === 8 ? '+' : ''}</span>
+                  <span>${isUnlocked ? (isCurrentTarget ? '🔥' : '✓') : '🔒'}</span>
+                </div>
+                <div class="text-[10px] mt-1 font-medium truncate">${statusText}</div>
+              </div>
+            `;
+          })
+          .join('');
+      }
+
+      function processWarmupProgression(info, continuityFrames) {
+        if (!info || !isProgressiveWarmupEnabled) return { allowed: true };
+
+        const oct = info.octave;
+        const effectiveMax = maxUnlockedOctave;
+
+        if (oct > effectiveMax) {
+          const now = performance.now();
+          if (now - lastJumpWarningTime > 1800) {
+            lastJumpWarningTime = now;
+            const prevOct = effectiveMax;
+            showStatus(
+              `⚠️ แจ้งเตือน: คุณกระโดดข้ามไป Octave ${oct} (${info.fullName})! กรุณาวอร์มไล่โน้ตช่วง Octave ${prevOct} ให้ถึง B${prevOct} ก่อนเพื่อปลดล็อกด่านถัดไป`,
+              'error'
+            );
+          }
+          return {
+            allowed: false,
+            reason: `ล็อกอยู่! ต้องวอร์ม Octave ${effectiveMax} ให้ถึง B${effectiveMax} ก่อนข้ามไป Octave ${oct}`
+          };
+        }
+
+        if (continuityFrames >= 4 && warmedNotesByOctave[oct]) {
+          warmedNotesByOctave[oct].add(info.noteName);
+
+          if (oct === maxUnlockedOctave && maxUnlockedOctave < 9) {
+            const hasReachedB = info.noteName === 'B' || info.noteName === 'A#';
+            const enoughScaleNotes = warmedNotesByOctave[oct].size >= 5;
+            if (hasReachedB && (enoughScaleNotes || oct <= 3)) {
+              maxUnlockedOctave++;
+              celebrateUntilTime = performance.now() + 2600;
+              showStatus(
+                `🎉 ปลดล็อก Octave ${maxUnlockedOctave} สำเร็จ! (วอร์มผ่าน ${info.fullName} เรียบร้อย)`,
+                'success'
+              );
+            }
+          }
+          renderOctaveUnlockProgress();
+        }
+
+        return { allowed: true };
+      }
+
+      function renderOctaveBenchmarks(activeOctave = null) {
+        const effectiveMax = isProgressiveWarmupEnabled ? maxUnlockedOctave : 11;
+        octaveListEl.innerHTML = OCTAVE_BENCHMARKS.map((item) => {
+          const isUnlocked = item.octave <= effectiveMax;
+          const isActive = activeOctave !== null && (activeOctave === item.octave || (item.octave === 9 && activeOctave >= 9));
+          return `
+            <div class="flex items-center justify-between px-2.5 py-1.5 rounded-xl border transition ${
+              isActive
+                ? 'bg-amber-500/15 border-amber-400/50 text-amber-200'
+                : isUnlocked
+                ? 'bg-slate-950/60 border-purple-500/20 text-slate-300'
+                : 'bg-slate-950/30 border-slate-900 text-slate-600'
+            }">
+              <span class="font-semibold ${isActive ? 'text-amber-300' : isUnlocked ? 'text-slate-200' : 'text-slate-600'}">
+                ${isUnlocked ? '🔓' : '🔒'} ${item.label}
+              </span>
+              <span class="font-mono text-[10px] tabular-nums">${item.minHz.toFixed(0)}–${item.maxHz >= 10000 ? (item.maxHz / 1000).toFixed(0) + 'k' : item.maxHz.toFixed(0)} Hz</span>
+            </div>
+          `;
+        }).join('');
+      }
+
+      function renderLockedHistory() {
+        if (lockedHistory.length === 0) {
+          lockedHistoryBody.innerHTML = `
+            <tr>
+              <td colspan="4" class="py-4 text-center text-slate-500">ยังไม่มีเสียงที่ลากค้างนิ่งพอจะล็อก</td>
+            </tr>
+          `;
+          return;
+        }
+        lockedHistoryBody.innerHTML = lockedHistory.map((item, idx) => `
+          <tr class="hover:bg-slate-800/40">
+            <td class="py-2 pr-2 text-slate-400 font-mono">${lockedHistory.length - idx}</td>
+            <td class="py-2 px-2 font-bold text-indigo-300">${item.note}</td>
+            <td class="py-2 px-2 font-mono tabular-nums">${item.hz.toFixed(1)} Hz</td>
+            <td class="py-2 pl-2 text-right font-mono text-slate-400 tabular-nums">${(item.durationMs / 1000).toFixed(2)}s</td>
+          </tr>
+        `).join('');
+      }
+
+      function renderLayerStack(layers = []) {
+        latestLayersSnapshot = layers;
+        const slotLabels = [
+          'Layer 1 (เสียงหลัก)',
+          'Layer 2 (ฮาร์โมนิก 1)',
+          'Layer 3 (ฮาร์โมนิก 2)',
+          'Layer 4 (ความถี่สูง)'
+        ];
+        layerStackBody.innerHTML = slotLabels.map((label, idx) => {
+          const layer = layers[idx];
+          if (!layer) {
+            return `
+              <tr class="text-slate-500">
+                <td class="py-2 pr-2 font-medium">${label}</td>
+                <td class="py-2 px-2 font-mono">--</td>
+                <td class="py-2 px-2 font-mono">--.- Hz</td>
+                <td class="py-2 pl-2 text-right font-mono">-- dB</td>
+              </tr>
+            `;
+          }
+          const info = freqToNoteInfo(layer.hz);
+          return `
+            <tr class="hover:bg-slate-800/40">
+              <td class="py-2 pr-2 font-semibold text-fuchsia-200">${label}</td>
+              <td class="py-2 px-2 font-bold text-white">${info ? info.fullName : '--'}</td>
+              <td class="py-2 px-2 font-mono text-fuchsia-300 tabular-nums">${layer.hz.toFixed(1)} Hz</td>
+              <td class="py-2 pl-2 text-right font-mono text-slate-300 tabular-nums">${layer.db.toFixed(1)} dB</td>
+            </tr>
+          `;
+        }).join('');
+      }
+
+      function freqToNoteInfo(freq) {
+        if (!freq || freq <= 0 || !Number.isFinite(freq)) {
+          return null;
+        }
+        const midiFloat = 69 + 12 * Math.log2(freq / 440);
+        const midiRounded = Math.round(midiFloat);
+        const cents = Math.round((midiFloat - midiRounded) * 100);
+        const noteIndex = ((midiRounded % 12) + 12) % 12;
+        const octave = Math.floor(midiRounded / 12) - 1;
+        const noteName = NOTE_NAMES[noteIndex];
+        return {
+          fullName: `${noteName}${octave}`,
+          noteName,
+          octave,
+          midiRounded,
+          cents
+        };
+      }
+
+      function classifyRegister(freq) {
+        if (freq < 130) return 'Low / Sub Register (ฐานเสียงต่ำ)';
+        if (freq < 523) return 'Chest / Mid Register (เสียงพูด/ร้องปกติ)';
+        if (freq < 1046) return 'High Belt / Head Voice (เสียงสูง)';
+        if (freq < 4186) return 'Whistle Register (เสียงหวีด)';
+        if (freq <= 16000) return 'Ultra-High Whistle / Harmonic';
+        return 'Condenser Ultrasonic Zone (Up to 94kHz)';
+      }
+
+      function getBandEnergy(freqBins, sampleRate, minHz, maxHz) {
+        if (!freqBins || freqBins.length === 0) return 0;
+        const nyquist = sampleRate / 2;
+        const binHz = nyquist / freqBins.length;
+        const startBin = Math.max(0, Math.floor(minHz / binHz));
+        const endBin = Math.min(freqBins.length - 1, Math.floor(Math.min(maxHz, nyquist) / binHz));
+        if (endBin <= startBin) return 0;
+
+        let sumLinear = 0;
+        let count = 0;
+        for (let b = startBin; b <= endBin; b++) {
+          const db = Math.max(-100, freqBins[b]);
+          sumLinear += Math.pow(10, db / 20);
+          count++;
+        }
+        return count > 0 ? sumLinear / count : 0;
+      }
+
+      function analyzeVocalAndInstruments(freqBins, sampleRate, clampedDb, gateDb, detectedPitchHz) {
+        if (!freqBins || clampedDb < gateDb) {
+          const emptyList = INSTRUMENT_PROFILES.map((p) => ({ ...p, confidence: 0, active: false }));
+          latestAiAnalysis = { vocalPct: 0, musicPct: 0, instruments: emptyList };
+          renderAiMatrix(latestAiAnalysis);
+          return latestAiAnalysis;
+        }
+
+        const subBass = getBandEnergy(freqBins, sampleRate, 30, 140);
+        const lowMid = getBandEnergy(freqBins, sampleRate, 140, 350);
+        const vocalFormant = getBandEnergy(freqBins, sampleRate, 350, 3400);
+        // คำนวณคะแนนความน่าจะเป็นของเสียงร้อง vs ดนตรี (เพิ่มความแม่นยำในการแยกแยะ Formant และจังหวะกระแทก)
+        const harmonicClarity = detectedPitchHz ? 0.32 : 0;
+        const transientPenalty = flux > 2.2 ? Math.min(0.35, (flux - 2.2) * 0.08) : 0;
+
+        const rawVocalScore = Math.max(
+          0.02,
+          Math.min(
+            1,
+            ((vocalFormant * 1.55 + presence * 0.65) / totalEnergy) + harmonicClarity - transientPenalty
+          )
+        );
+        const rawMusicScore = Math.max(
+          0.02,
+          Math.min(
+            1,
+            ((subBass * 1.6 + lowMid * 1.15 + brilliance * 1.25) / totalEnergy) + flux * 0.065
+          )
+        );
+
+        const sumScores = Math.max(0.01, rawVocalScore + rawMusicScore);
+        const vocalPct = Math.round((rawVocalScore / sumScores) * 100);
+        const musicPct = 100 - vocalPct;
+
+        const scores = {
+          vocal: Math.min(99, Math.round(rawVocalScore * 100)),
+          kick_bass: Math.min(99, Math.round((subBass / totalEnergy) * 260)),
+          snare_perc: Math.min(99, Math.round(((lowMid + presence) / totalEnergy) * 90 + flux * 18)),
+          guitar: Math.min(99, Math.round(((lowMid + vocalFormant * 0.8 + presence * 0.7) / totalEnergy) * 115)),
+          piano_keys: Math.min(99, Math.round(((lowMid * 0.9 + vocalFormant * 0.9) / totalEnergy) * 105 * (1 - Math.min(0.5, flux * 0.1)))),
+          strings_pad: Math.min(99, Math.round(((vocalFormant + presence) / totalEnergy) * 95 * (flux < 1.2 ? 1.15 : 0.6))),
+          brass_wind: Math.min(99, Math.round(((vocalFormant * 1.1 + presence * 1.2) / totalEnergy) * 110)),
+          cymbal_hihat: Math.min(99, Math.round((brilliance / totalEnergy) * 320))
+        };
+
+        const instruments = INSTRUMENT_PROFILES.map((item) => {
+          const conf = Math.max(0, scores[item.id] || 0);
+          return {
+            ...item,
+            confidence: conf,
+            active: conf >= 38
+          };
+        });
+
+        latestAiAnalysis = { vocalPct, musicPct, instruments };
+        renderAiMatrix(latestAiAnalysis);
+        return latestAiAnalysis;
+      }
+
+      function renderAiMatrix(analysis) {
+        vocalRatioTextEl.textContent = `${analysis.vocalPct}%`;
+        vocalRatioBarEl.style.width = `${analysis.vocalPct}%`;
+        musicRatioTextEl.textContent = `${analysis.musicPct}%`;
+        musicRatioBarEl.style.width = `${analysis.musicPct}%`;
+
+        if (analysis.vocalPct === 0 && analysis.musicPct === 0) {
+          aiDominantSourceBadgeEl.textContent = 'สถานะสัญญาณ: รอรับเสียง';
+        } else if (analysis.vocalPct >= 60) {
+          aiDominantSourceBadgeEl.textContent = `ตรวจพบ: เสียงร้องเด่น (${analysis.vocalPct}%)`;
+        } else if (analysis.musicPct >= 65) {
+          aiDominantSourceBadgeEl.textContent = `ตรวจพบ: เสียงดนตรีเด่น (${analysis.musicPct}%)`;
+        } else {
+          aiDominantSourceBadgeEl.textContent = `ตรวจพบ: ร้อง + ดนตรีผสม (${analysis.vocalPct}% / ${analysis.musicPct}%)`;
+        }
+
+        instrumentGridEl.innerHTML = analysis.instruments
+          .map(
+            (inst) => `
+            <div class="rounded-xl p-3 border transition ${
+              inst.active
+                ? 'bg-emerald-500/10 border-emerald-400/50 text-white'
+                : 'bg-slate-950/60 border-slate-800/80 text-slate-400'
+            }">
+              <div class="flex items-center justify-between gap-2">
+                <span class="text-xs font-bold truncate">${inst.icon} ${inst.name}</span>
+                <span class="text-[11px] font-mono font-bold ${
+                  inst.active ? 'text-emerald-300' : 'text-slate-500'
+                }">${inst.confidence}%</span>
+              </div>
+              <div class="mt-2 w-full h-1.5 bg-slate-800 rounded-full overflow-hidden">
+                <div class="h-full ${
+                  inst.active ? 'bg-emerald-400' : 'bg-slate-600'
+                } transition-all duration-150" style="width: ${inst.confidence}%"></div>
+              </div>
+              <div class="mt-1.5 flex items-center justify-between text-[10px] text-slate-500">
+                <span>${inst.range}</span>
+                <span class="${inst.active ? 'text-emerald-400 font-semibold' : ''}">${
+              inst.active ? 'กำลังเล่นอยู่' : 'เงียบ'
+            }</span>
+              </div>
+            </div>
+          `
+          )
+          .join('');
+      }
+
+      function getStabilizedPitch(rawHz) {
+        if (!rawHz) return null;
+        recentPitchBuffer.push(rawHz);
+        if (recentPitchBuffer.length > MEDIAN_WINDOW_SIZE) {
+          recentPitchBuffer.shift();
+        }
+        const sorted = [...recentPitchBuffer].sort((a, b) => a - b);
+        const medianHz = sorted[Math.floor(sorted.length / 2)];
+
+        if (smoothedDisplayHz === null || Math.abs(medianHz - smoothedDisplayHz) / smoothedDisplayHz > 0.35) {
+          smoothedDisplayHz = medianHz;
+        } else {
+          // ปรับค่าถ่วงน้ำหนักให้สมดุลระหว่างความนิ่งกับความไวในการตอบสนอง
+          smoothedDisplayHz = smoothedDisplayHz * 0.68 + medianHz * 0.32;
+        }
+        return smoothedDisplayHz;
+      }
+
+      function extractHarmonicLayers(freqBins, sampleRate, gateDb, validatedHumanPitchHz) {
+        if (!freqBins || freqBins.length === 0) return [];
+        if (isHumanMuscleGuardEnabled && !validatedHumanPitchHz) {
+          return [];
+        }
+
+        const nyquist = sampleRate / 2;
+        const maxAllowedHzByOctave = isProgressiveWarmupEnabled
+          ? Math.min(MAX_SCAN_HZ, 440 * Math.pow(2, (maxUnlockedOctave + 1) - 4))
+          : MAX_SCAN_HZ;
+        const effectiveMaxHz = Math.min(maxAllowedHzByOctave, nyquist);
+        const binHz = nyquist / freqBins.length;
+        const startBin = Math.max(2, Math.floor(65 / binHz));
+        const endBin = Math.min(freqBins.length - 2, Math.floor(effectiveMaxHz / binHz));
+
+        const localPeaks = [];
+        for (let b = startBin; b <= endBin; b++) {
+          const val = freqBins[b];
+          if (val > gateDb + 6 && val > freqBins[b - 1] && val >= freqBins[b + 1]) {
+            localPeaks.push({
+              bin: b,
+              hz: b * binHz,
+              db: val
+            });
+          }
+        }
+
+        localPeaks.sort((a, b) => b.db - a.db);
+        const distinctLayers = [];
+        for (const p of localPeaks) {
+          const isTooClose = distinctLayers.some(
+            (existing) => Math.abs(existing.hz - p.hz) / Math.max(existing.hz, p.hz) < 0.12
+          );
+          if (!isTooClose) {
+            distinctLayers.push(p);
+          }
+          if (distinctLayers.length >= 4) break;
+        }
+
+        distinctLayers.sort((a, b) => a.hz - b.hz);
+        return distinctLayers;
+      }
+
+      function validateHumanThroatMuscle(buffer, freqBins, sampleRate, candidateHz, rmsDb, gateDb) {
+        if (!candidateHz || rmsDb < gateDb) {
+          vocalContinuityFrames = 0;
+          lastRawCandidateHz = null;
+          return { isHuman: false, reason: 'เงียบ' };
+        }
+
+        let peakAmp = 0;
+        let sumSq = 0;
+        for (let i = 1; i < buffer.length; i++) {
+          const absVal = Math.abs(buffer[i]);
+          if (absVal > peakAmp) peakAmp = absVal;
+          sumSq += buffer[i] * buffer[i];
+        }
+        const rmsAmp = Math.sqrt(sumSq / buffer.length);
+        const crestFactor = rmsAmp > 1e-6 ? peakAmp / rmsAmp : 0;
+
+        if (crestFactor > 6.8 && vocalContinuityFrames < 4) {
+          vocalContinuityFrames = 0;
+          return { isHuman: false, reason: 'เสียงดีดนิ้ว / กระแทกสั้น (Transient)' };
+        }
+
+        const subBassEnergy = getBandEnergy(freqBins, sampleRate, 30, 130);
+        const throatFormantEnergy = getBandEnergy(freqBins, sampleRate, 280, 3400);
+        const ultraNoiseEnergy = getBandEnergy(freqBins, sampleRate, 8000, 22000);
+
+        if (subBassEnergy > throatFormantEnergy * 1.45) {
+          vocalContinuityFrames = 0;
+          return { isHuman: false, reason: 'เสียงดนตรี / เบสแทรก (Port B)' };
+        }
+
+        const isSmoothPitchGlide =
+          lastRawCandidateHz !== null &&
+          Math.abs(candidateHz - lastRawCandidateHz) / Math.max(candidateHz, lastRawCandidateHz) < 0.25;
+
+        if (isSmoothPitchGlide) {
+          vocalContinuityFrames++;
+        } else {
+          vocalContinuityFrames = 1;
+        }
+        lastRawCandidateHz = candidateHz;
+
+        const requiredFrames = candidateHz >= 1046.5 ? 4 : 2;
+        if (vocalContinuityFrames < requiredFrames) {
+          return { isHuman: false, reason: 'กำลังจับคลื่นกล้ามเนื้อคอ...' };
+        }
+
+        if (candidateHz >= 2500 && throatFormantEnergy < ultraNoiseEnergy * 0.08 && vocalContinuityFrames < 10) {
+          return { isHuman: false, reason: 'เสียงแหลมวัตถุ / เสียงนก (ไม่มีมวลคอหอย)' };
+        }
+
+        return { isHuman: true, reason: 'ยืนยันเสียงกล้ามเนื้อเส้นเสียงมนุษย์' };
+      }
+
+      /**
+       * YIN Pitch Detection Algorithm (CMNDF) + Parabolic Interpolation
+       * ป้องกันอาการ Octave Error / เพี้ยนครึ่งเสียง และแม่นยำกว่า Autocorrelation ทั่วไปมาก
+       */
+      function detectPitch(buffer, freqBins, sampleRate, rmsDb, gateDb) {
+        if (rmsDb < gateDb) {
+          vocalContinuityFrames = 0;
+          lastRawCandidateHz = null;
+          return null;
+        }
+
+        const halfSize = Math.floor(buffer.length / 2);
+        let rms = 0;
+        for (let i = 0; i < buffer.length; i++) {
+          rms += buffer[i] * buffer[i];
+        }
+        rms = Math.sqrt(rms / buffer.length);
+        if (rms < 0.0022) return null;
+
+        const minTau = Math.max(2, Math.floor(sampleRate / 4500));
+        const maxTau = Math.min(halfSize - 2, Math.floor(sampleRate / 55));
+
+        const yinBuffer = new Float32Array(maxTau + 2);
+        yinBuffer[0] = 1;
+        let runningSum = 0;
+
+        for (let tau = 1; tau <= maxTau; tau++) {
+          let diffSum = 0;
+          for (let i = 0; i < halfSize; i++) {
+            const delta = buffer[i] - buffer[i + tau];
+            diffSum += delta * delta;
+          }
+          runningSum += diffSum;
+          yinBuffer[tau] = runningSum > 0 ? (diffSum * tau) / runningSum : 1;
+        }
+
+        const yinThreshold = detectionMode === 'note-only' || detectionMode === 'vocal-only' ? 0.14 : 0.2;
+        let bestTau = -1;
+        for (let tau = minTau; tau < maxTau; tau++) {
+          if (yinBuffer[tau] < yinThreshold) {
+            while (tau + 1 < maxTau && yinBuffer[tau + 1] < yinBuffer[tau]) {
+              tau++;
+            }
+            bestTau = tau;
+            break;
+          }
+        }
+
+        let detectedHz = null;
+        if (bestTau > minTau && bestTau < maxTau) {
+          const prev = yinBuffer[bestTau - 1];
+          const curr = yinBuffer[bestTau];
+          const next = yinBuffer[bestTau + 1];
+          const denom = 2 * (2 * curr - next - prev);
+          const shift = Math.abs(denom) > 1e-6 ? (next - prev) / denom : 0;
+          const refinedTau = Number.isFinite(shift) ? bestTau + shift : bestTau;
+          detectedHz = sampleRate / refinedTau;
+        }
+
+        if (detectionMode === 'vocal-only') {
+          if (detectedHz && (detectedHz < 85 || detectedHz > 16000)) {
+            return null;
+          }
+          if (freqBins && freqBins.length > 0) {
+            const subBass = getBandEnergy(freqBins, sampleRate, 30, 140);
+            const vocalBand = getBandEnergy(freqBins, sampleRate, 350, 3400);
+            if (subBass > vocalBand * 1.35) {
+              return null;
+            }
+          }
+        } else if (detectionMode !== 'note-only' && freqBins && freqBins.length > 0) {
+          const nyquist = sampleRate / 2;
+          const effectiveMaxHz = Math.min(MAX_SCAN_HZ, nyquist);
+          const binHz = nyquist / freqBins.length;
+          let maxVal = -Infinity;
+          let maxBin = -1;
+          const startBin = Math.max(1, Math.floor(1500 / binHz));
+          const endBin = Math.min(freqBins.length - 1, Math.floor(effectiveMaxHz / binHz));
+
+          for (let b = startBin; b <= endBin; b++) {
+            if (freqBins[b] > maxVal) {
+              maxVal = freqBins[b];
+              maxBin = b;
+            }
+          }
+
+          const highPeakHz = maxBin > 0 ? maxBin * binHz : null;
+          if (highPeakHz && maxVal > gateDb + 12) {
+            if (!detectedHz || highPeakHz > detectedHz * 1.9) {
+              detectedHz = highPeakHz;
+            }
+          }
+        }
+
+        if (!detectedHz || detectedHz < 55 || detectedHz > MAX_SCAN_HZ) {
+          return null;
+        }
+
+        if (isHumanMuscleGuardEnabled) {
+          const muscleCheck = validateHumanThroatMuscle(buffer, freqBins, sampleRate, detectedHz, rmsDb, gateDb);
+          if (!muscleCheck.isHuman) {
+            portBRejectedInfoEl.textContent = `แยกออก: ${muscleCheck.reason}`;
+            portBRejectedHzEl.textContent = `${detectedHz.toFixed(1)} Hz`;
+            portAVocalStatusEl.textContent = 'บล็อกสัญญาณแทรก (ไม่ใช่กล้ามเนื้อคอ)';
+            portAVocalBadgeEl.textContent = 'FILTERED';
+            portAVocalBadgeEl.className = 'px-2.5 py-1 rounded-lg font-mono text-[11px] bg-rose-500/20 text-rose-300';
+            return null;
+          }
+        }
+
+        const info = freqToNoteInfo(detectedHz);
+        if (info && isProgressiveWarmupEnabled) {
+          const warmupCheck = processWarmupProgression(info, vocalContinuityFrames);
+          if (!warmupCheck.allowed) {
+            portBRejectedInfoEl.textContent = warmupCheck.reason;
+            portBRejectedHzEl.textContent = `${info.fullName} (${detectedHz.toFixed(0)} Hz)`;
+            portAVocalStatusEl.textContent = `บล็อกการกระโดดข้ามขั้น → วอร์ม B${maxUnlockedOctave} ก่อน`;
+            portAVocalBadgeEl.textContent = 'NEED WARMUP';
+            portAVocalBadgeEl.className = 'px-2.5 py-1 rounded-lg font-mono text-[11px] bg-amber-500/20 text-amber-300';
+            updateCompanionReaction(null, info, warmupCheck.reason);
+            return null;
+          }
+        }
+
+        portAVocalStatusEl.textContent = `ยืนยันเสียงปกติ/วอร์มผ่าน (${info ? info.fullName : ''})`;
+        portAVocalBadgeEl.textContent = 'ACTIVE';
+        portAVocalBadgeEl.className = 'px-2.5 py-1 rounded-lg font-mono text-[11px] bg-emerald-500/20 text-emerald-300';
+
+        return detectedHz;
+      }
+
+      function updateSustainedLock(pitchHz, nowMs) {
+        if (!pitchHz) {
+          candidateMidi = null;
+          candidateStartTime = 0;
+          candidateFreqSamples = [];
+          return;
+        }
+
+        const info = freqToNoteInfo(pitchHz);
+        if (!info) return;
+
+        if (candidateMidi !== null && Math.abs(info.midiRounded - candidateMidi) <= 1) {
+          candidateFreqSamples.push(pitchHz);
+          const elapsed = nowMs - candidateStartTime;
+
+          if (elapsed >= SUSTAIN_THRESHOLD_MS) {
+            const avgHz =
+              candidateFreqSamples.reduce((acc, v) => acc + v, 0) / candidateFreqSamples.length;
+            const lockedInfo = freqToNoteInfo(avgHz);
+            currentLockedHz = avgHz;
+
+            lockedNoteEl.textContent = lockedInfo ? lockedInfo.fullName : '--';
+            lockedFreqEl.textContent = `${avgHz.toFixed(1)} Hz`;
+
+            const latest = lockedHistory[0];
+            if (latest && latest.midi === lockedInfo.midiRounded && nowMs - latest.updatedAt < 1400) {
+              latest.hz = avgHz;
+              latest.durationMs = elapsed;
+              latest.updatedAt = nowMs;
+            } else {
+              lockedHistory.unshift({
+                midi: lockedInfo.midiRounded,
+                note: lockedInfo.fullName,
+                hz: avgHz,
+                durationMs: elapsed,
+                updatedAt: nowMs
+              });
+              if (lockedHistory.length > 8) {
+                lockedHistory.pop();
+              }
+            }
+            renderLockedHistory();
+          }
+        } else {
+          candidateMidi = info.midiRounded;
+          candidateStartTime = nowMs;
+          candidateFreqSamples = [pitchHz];
+        }
+      }
+
+      function resizeCanvas() {
+        const rect = canvas.parentElement.getBoundingClientRect();
+        if (rect.width === 0 || rect.height === 0) return;
+        const dpr = Math.min(window.devicePixelRatio || 1, 2);
+        canvas.width = Math.max(1, Math.floor(rect.width * dpr));
+        canvas.height = Math.max(1, Math.floor(rect.height * dpr));
+        ctx.setTransform(dpr, 0, 0, dpr, 0, 0);
+        drawVisualization();
+      }
+
+      function drawVisualization() {
+        const rect = canvas.parentElement.getBoundingClientRect();
+        const w = rect.width;
+        const h = rect.height;
+        if (w === 0 || h === 0) return;
+
+        ctx.clearRect(0, 0, w, h);
+
+        ctx.strokeStyle = 'rgba(168, 85, 247, 0.16)';
+        ctx.lineWidth = 1;
+        const gridFreqs = [100, 300, 1000, 3000, 10000, 30000, 94000];
+        const minLog = Math.log10(60);
+        const maxLog = Math.log10(MAX_SCAN_HZ);
+
+        gridFreqs.forEach((f) => {
+          const ratio = (Math.log10(f) - minLog) / (maxLog - minLog);
+          const x = ratio * w;
+          ctx.beginPath();
+          ctx.moveTo(x, 0);
+          ctx.lineTo(x, h);
+          ctx.stroke();
+
+          ctx.fillStyle = 'rgba(216, 180, 254, 0.55)';
+          ctx.font = '10px JetBrains Mono, monospace';
+          const label = f >= 1000 ? `${(f / 1000).toFixed(0)}k` : `${f}`;
+          ctx.fillText(label, Math.min(w - 24, x + 4), 14);
+        });
+
+        const activeSampleRate = audioCtx ? audioCtx.sampleRate : simMode ? SIM_SAMPLE_RATE : null;
+        if (freqDomainData && activeSampleRate) {
+          const nyquist = activeSampleRate / 2;
+          const binCount = freqDomainData.length;
+
+          ctx.beginPath();
+          let started = false;
+          for (let x = 0; x < w; x++) {
+            const ratio = x / w;
+            const hz = Math.pow(10, minLog + ratio * (maxLog - minLog));
+            if (hz > nyquist) break;
+            const bin = Math.min(binCount - 1, Math.max(0, Math.round((hz / nyquist) * binCount)));
+            const db = freqDomainData[bin];
+            const norm = Math.max(0, Math.min(1, (db + 100) / 90));
+            const y = h - norm * (h - 24);
+
+            if (!started) {
+              ctx.moveTo(x, y);
+              started = true;
+            } else {
+              ctx.lineTo(x, y);
+            }
+          }
+          ctx.strokeStyle = '#fbbf24';
+          ctx.lineWidth = 2;
+          ctx.stroke();
+        }
+
+        if (currentLockedHz) {
+          const lockRatio =
+            (Math.log10(Math.max(60, Math.min(MAX_SCAN_HZ, currentLockedHz))) - minLog) /
+            (maxLog - minLog);
+          const lockY = h - lockRatio * (h - 28) - 8;
+          ctx.save();
+          ctx.setLineDash([5, 5]);
+          ctx.strokeStyle = '#c084fc';
+          ctx.lineWidth = 1.5;
+          ctx.beginPath();
+          ctx.moveTo(0, lockY);
+          ctx.lineTo(w, lockY);
+          ctx.stroke();
+          ctx.restore();
+        }
+
+        if (pitchHistory.length > 1) {
+          ctx.beginPath();
+          pitchHistory.forEach((hz, idx) => {
+            const x = (idx / (MAX_HISTORY - 1)) * w;
+            const ratio =
+              (Math.log10(Math.max(60, Math.min(MAX_SCAN_HZ, hz))) - minLog) / (maxLog - minLog);
+            const y = h - ratio * (h - 28) - 8;
+            if (idx === 0) ctx.moveTo(x, y);
+            else ctx.lineTo(x, y);
+          });
+          ctx.strokeStyle = '#34d399';
+          ctx.lineWidth = 2.5;
+          ctx.stroke();
+        }
+      }
+
+      function processAudioFrame(activeSampleRate) {
+        let sumSquares = 0;
+        for (let i = 0; i < timeDomainData.length; i++) {
+          sumSquares += timeDomainData[i] * timeDomainData[i];
+        }
+        const rms = Math.sqrt(sumSquares / timeDomainData.length);
+        const db = rms > 1e-7 ? 20 * Math.log10(rms) : -100;
+        const clampedDb = Math.max(-100, Math.min(0, db));
+
+        const gateDb = parseFloat(gateSlider.value);
+        const displayDelayMs = parseFloat(delaySlider.value);
+        const nowMs = performance.now();
+
+        const rawPitchHz = detectPitch(timeDomainData, freqDomainData, activeSampleRate, clampedDb, gateDb);
+        const pitchHz = getStabilizedPitch(rawPitchHz);
+
+        // 1. จับเร็วมาก / กะพริบเร็ว (~16ms)
+        if (rawPitchHz) {
+          latestFastHz = rawPitchHz;
+          const fastInfo = freqToNoteInfo(rawPitchHz);
+          speedFastFreqEl.textContent = `${rawPitchHz.toFixed(1)} Hz`;
+          speedFastNoteEl.textContent = `โน้ต: ${fastInfo ? fastInfo.fullName : '--'}`;
+
+          midBuffer.push(rawPitchHz);
+          slowBuffer.push(rawPitchHz);
+        } else if (nowMs - lastSilenceTime > 250) {
+          latestFastHz = null;
+          speedFastFreqEl.textContent = '--.- Hz';
+          speedFastNoteEl.textContent = 'โน้ต: --';
+        }
+
+        // 2. ความเร็วกลาง (~120ms)
+        if (nowMs - lastMidUpdateTime >= 120) {
+          lastMidUpdateTime = nowMs;
+          if (midBuffer.length > 0) {
+            const sortedMid = [...midBuffer].sort((a, b) => a - b);
+            const medMid = sortedMid[Math.floor(sortedMid.length / 2)];
+            latestMidHz = medMid;
+            const midInfo = freqToNoteInfo(medMid);
+            speedMidFreqEl.textContent = `${medMid.toFixed(1)} Hz`;
+            speedMidNoteEl.textContent = `โน้ต: ${midInfo ? midInfo.fullName : '--'}`;
+            midBuffer = [];
+          } else if (nowMs - lastSilenceTime > 300) {
+            latestMidHz = null;
+            speedMidFreqEl.textContent = '--.- Hz';
+            speedMidNoteEl.textContent = 'โน้ต: --';
+          }
+        }
+
+        // 3. ดีเลย์หน่วงนิ่ง (Slow Delay)
+        const slowIntervalMs = Math.max(320, displayDelayMs * 2);
+        speedSlowLabelEl.textContent = `~${slowIntervalMs} ms`;
+        if (nowMs - lastSlowUpdateTime >= slowIntervalMs) {
+          lastSlowUpdateTime = nowMs;
+          if (slowBuffer.length > 0) {
+            const sortedSlow = [...slowBuffer].sort((a, b) => a - b);
+            const medSlow = sortedSlow[Math.floor(sortedSlow.length / 2)];
+            latestSlowHz = medSlow;
+            const slowInfo = freqToNoteInfo(medSlow);
+            speedSlowFreqEl.textContent = `${medSlow.toFixed(1)} Hz`;
+            speedSlowNoteEl.textContent = `โน้ต: ${slowInfo ? slowInfo.fullName : '--'}`;
+            slowBuffer = [];
+          } else if (nowMs - lastSilenceTime > 450) {
+            latestSlowHz = null;
+            speedSlowFreqEl.textContent = '--.- Hz';
+            speedSlowNoteEl.textContent = 'โน้ต: --';
+          }
+        }
+
+        updateSustainedLock(pitchHz, nowMs);
+
+        if (pitchHz) {
+          const peakInfo = freqToNoteInfo(pitchHz);
+          if (isRecordingClip && pitchHz > clipPeakHz) {
+            clipPeakHz = pitchHz;
+            clipPeakNote = peakInfo ? peakInfo.fullName : '--';
+          }
+          if (isPeakHoldEnabled && pitchHz > peakHz) {
+            peakHz = pitchHz;
+            peakNoteLabel = peakInfo ? peakInfo.fullName : '--';
+            peakFreqEl.textContent = `${peakHz.toFixed(1)} Hz`;
+            peakNoteEl.textContent = `สูงสุด: ${peakNoteLabel}`;
+          }
+        }
+
+        if (nowMs - lastUiUpdateTime >= displayDelayMs) {
+          lastUiUpdateTime = nowMs;
+
+          analyzeVocalAndInstruments(freqDomainData, activeSampleRate, clampedDb, gateDb, pitchHz);
+
+          volumeDbEl.textContent = `${clampedDb.toFixed(1)} dB`;
+          const volPercent = Math.max(0, Math.min(100, ((clampedDb + 75) / 75) * 100));
+          volumeBarEl.style.width = `${volPercent}%`;
+
+          if (pitchHz) {
+            lastSilenceTime = nowMs;
+            const info = freqToNoteInfo(pitchHz);
+            currentFreqEl.textContent = `${pitchHz.toFixed(1)} Hz`;
+            currentNoteEl.textContent = info ? info.fullName : '--';
+            centsOffsetEl.textContent = info
+              ? `${info.cents >= 0 ? '+' : ''}${info.cents} cents`
+              : '-- cents';
+            registerBadgeEl.textContent = classifyRegister(pitchHz);
+            renderOctaveBenchmarks(info ? info.octave : null);
+            renderChakraMap(pitchHz);
+            updateCompanionReaction(pitchHz, info, null);
+
+            pitchHistory.push(pitchHz);
+            if (pitchHistory.length > MAX_HISTORY) {
+              pitchHistory.shift();
+            }
+          } else if (nowMs - lastSilenceTime > 300) {
+            smoothedDisplayHz = null;
+            currentFreqEl.textContent = '--.- Hz';
+            currentNoteEl.textContent = '--';
+            centsOffsetEl.textContent = '-- cents';
+            registerBadgeEl.textContent =
+              clampedDb < gateDb
+                ? 'ต่ำกว่าเกณฑ์ Noise Gate'
+                : isProgressiveWarmupEnabled
+                ? `วอร์มปลดล็อกถึง Octave ${maxUnlockedOctave} (รอไล่ถึง B${maxUnlockedOctave})`
+                : 'กำลังวิเคราะห์ความถี่...';
+            renderOctaveBenchmarks(null);
+            renderChakraMap(null);
+            if (currentCompanionState !== 'warn' || nowMs - lastJumpWarningTime > 1800) {
+              updateCompanionReaction(null, null, null);
+            }
+          }
+        }
+
+        if (!isLayersFrozen && nowMs - lastLayerUpdateTime >= Math.max(150, displayDelayMs)) {
+          lastLayerUpdateTime = nowMs;
+          if (clampedDb >= gateDb) {
+            const layers = extractHarmonicLayers(freqDomainData, activeSampleRate, gateDb, pitchHz);
+            renderLayerStack(layers);
+          } else {
+            renderLayerStack([]);
+          }
+        }
+
+        drawHolographicCore();
+        drawVisualization();
+      }
+
+      function updateLoop() {
+        if (!isRunning || !analyser) return;
+        try {
+          analyser.getFloatTimeDomainData(timeDomainData);
+          analyser.getFloatFrequencyData(freqDomainData);
+          processAudioFrame(audioCtx.sampleRate);
+        } catch (err) {
+          showStatus(`เกิดข้อผิดพลาดระหว่างประมวลผลเสียง: ${err.message}`, 'error');
+        }
+        rafId = requestAnimationFrame(updateLoop);
+      }
+
+      function injectSimulatedSpectrum(peaks, baseFloorDb = -92) {
+        const nyquist = SIM_SAMPLE_RATE / 2;
+        const binHz = nyquist / freqDomainData.length;
+        for (let b = 0; b < freqDomainData.length; b++) {
+          freqDomainData[b] = baseFloorDb + (Math.random() - 0.5) * 3;
+        }
+        peaks.forEach(({ hz, db, widthBins = 3 }) => {
+          const centerBin = Math.round(hz / binHz);
+          for (let offset = -widthBins; offset <= widthBins; offset++) {
+            const target = centerBin + offset;
+            if (target >= 0 && target < freqDomainData.length) {
+              const drop = Math.abs(offset) * 7;
+              freqDomainData[target] = Math.max(freqDomainData[target], db - drop);
+            }
+          }
+        });
+      }
+
+      function runSimulationLoop() {
+        if (!simMode) return;
+        const elapsedSec = (performance.now() - simStartTime) / 1000;
+
+        if (!timeDomainData || timeDomainData.length !== SIM_FFT_SIZE) {
+          timeDomainData = new Float32Array(SIM_FFT_SIZE);
+          freqDomainData = new Float32Array(SIM_FFT_SIZE / 2);
+        }
+
+        sampleRateLabelEl.textContent = `${SIM_SAMPLE_RATE} Hz (SIM BOT)`;
+        nyquistWarningEl.textContent = 'บอทจำลองรองรับเต็ม 94,000 Hz';
+        nyquistWarningEl.className = 'text-violet-300 font-medium';
+
+        if (simMode === 'proper-warmup') {
+          const scaleSteps = [
+            130.8, 164.8, 196.0, 246.9,
+            261.6, 329.6, 392.0, 493.9,
+            523.3, 659.3, 784.0, 987.8,
+            1046.5, 1318.5, 1975.5,
+            2637.0
+          ];
+          const stepIdx = Math.min(scaleSteps.length - 1, Math.floor(elapsedSec * 2.5));
+          const targetHz = scaleSteps[stepIdx];
+
+          for (let i = 0; i < timeDomainData.length; i++) {
+            const t = i / SIM_SAMPLE_RATE;
+            timeDomainData[i] =
+              0.24 * Math.sin(2 * Math.PI * targetHz * t) +
+              0.07 * Math.sin(2 * Math.PI * 520 * t);
+          }
+          injectSimulatedSpectrum([
+            { hz: 480, db: -30, widthBins: 5 },
+            { hz: targetHz, db: -14, widthBins: 3 },
+            { hz: targetHz * 2, db: -24, widthBins: 3 }
+          ]);
+        } else if (simMode === 'sudden-jump') {
+          const targetHz = 2637.0;
+          for (let i = 0; i < timeDomainData.length; i++) {
+            const t = i / SIM_SAMPLE_RATE;
+            timeDomainData[i] =
+              0.25 * Math.sin(2 * Math.PI * targetHz * t) +
+              0.06 * Math.sin(2 * Math.PI * 600 * t);
+          }
+          injectSimulatedSpectrum([
+            { hz: 550, db: -32, widthBins: 5 },
+            { hz: targetHz, db: -14, widthBins: 3 }
+          ]);
+        } else if (simMode === 'short-talk') {
+          const cycle = elapsedSec % 2.0;
+          const isSpeaking = cycle < 0.85;
+          const talkHz = 146.8 + Math.sin(elapsedSec * 9) * 22;
+
+          for (let i = 0; i < timeDomainData.length; i++) {
+            const t = i / SIM_SAMPLE_RATE;
+            timeDomainData[i] = isSpeaking
+              ? 0.2 * Math.sin(2 * Math.PI * talkHz * t) + 0.09 * Math.sin(2 * Math.PI * talkHz * 3 * t)
+              : (Math.random() * 2 - 1) * 0.002;
+          }
+          if (isSpeaking) {
+            injectSimulatedSpectrum([
+              { hz: talkHz, db: -18, widthBins: 4 },
+              { hz: talkHz * 2, db: -24, widthBins: 4 },
+              { hz: 950, db: -28, widthBins: 6 }
+            ]);
+          } else {
+            injectSimulatedSpectrum([], -95);
+          }
+        } else if (simMode === 'finger-snap') {
+          const pulse = (elapsedSec * 2) % 1 < 0.08;
+          for (let i = 0; i < timeDomainData.length; i++) {
+            if (pulse && i < 120) {
+              timeDomainData[i] = (Math.random() * 2 - 1) * 0.85 * Math.exp(-i / 25);
+            } else {
+              timeDomainData[i] = (Math.random() * 2 - 1) * 0.004;
+            }
+          }
+          if (pulse) {
+            injectSimulatedSpectrum([
+              { hz: 2850, db: -16, widthBins: 6 },
+              { hz: 6400, db: -18, widthBins: 8 }
+            ]);
+          } else {
+            injectSimulatedSpectrum([], -95);
+          }
+        }
+
+        processAudioFrame(SIM_SAMPLE_RATE);
+        simRafId = requestAnimationFrame(runSimulationLoop);
+      }
+
+      function startSimulation(mode) {
+        if (isRunning) stopMicrophone();
+        simMode = mode;
+        simStartTime = performance.now();
+        vocalContinuityFrames = 0;
+        lastRawCandidateHz = null;
+        stopSimBtn.classList.remove('hidden');
+
+        simBtns.forEach((b) => {
+          const active = b.dataset.sim === mode;
+          b.classList.toggle('ring-2', active);
+          b.classList.toggle('ring-violet-400', active);
+        });
+
+        const labels = {
+          'proper-warmup': 'บอทจำลอง #1: ไล่วอร์มทีละออคเทฟ C3 → B3 → B4 → B5 → E7',
+          'sudden-jump': 'บอทจำลอง #2: กระโดดข้ามไป E7 ทันทีโดยไม่วอร์ม',
+          'short-talk': 'บอทจำลอง #3: เสียงพูดคุยปกติช่วง Octave 3',
+          'finger-snap': 'บอทจำลอง #4: เสียงดีดนิ้ว/เคาะก๊อกแก๊กแทรก'
+        };
+        showStatus(`กำลังรัน ${labels[mode] || mode}`, 'info');
+
+        if (simRafId) cancelAnimationFrame(simRafId);
+        runSimulationLoop();
+      }
+
+      function stopSimulation() {
+        simMode = null;
+        if (simRafId) {
+          cancelAnimationFrame(simRafId);
+          simRafId = null;
+        }
+        stopSimBtn.classList.add('hidden');
+        simBtns.forEach((b) => b.classList.remove('ring-2', 'ring-violet-400'));
+        updateCompanionReaction(null, null, null);
+        showStatus('หยุดบอทจำลองสัญญาณเรียบร้อยแล้ว', 'info');
+      }
+
+      function resetWarmupProgress() {
+        maxUnlockedOctave = 3;
+        Object.keys(warmedNotesByOctave).forEach((oct) => {
+          warmedNotesByOctave[oct].clear();
+        });
+        renderOctaveUnlockProgress();
+        renderOctaveBenchmarks(null);
+      }
+
+      /**
+       * ค้นหาไมค์แบบมีสาย (ข้ามไมค์บลูทูธอัตโนมัติ) และตั้งค่า Pre-Amp Gain ตามหัวเสียบ
+       */
+      async function refreshMicDevices() {
+        try {
+          if (!navigator.mediaDevices || !navigator.mediaDevices.enumerateDevices) return;
+          const devices = await navigator.mediaDevices.enumerateDevices();
+          const audioInputs = devices.filter(
+            (d) =>
+              d.kind === 'audioinput' &&
+              !/bluetooth|hands-free|airpods|buds|headset bt/i.test(d.label || '')
+          );
+          const currentVal = micSelect.value;
+          micSelect.innerHTML = '<option value="">ไมค์มีสายเริ่มต้น (Auto)</option>';
+          audioInputs.forEach((dev, idx) => {
+            const opt = document.createElement('option');
+            opt.value = dev.deviceId;
+            opt.textContent = dev.label || `ไมโครโฟนสายตัวที่ ${idx + 1}`;
+            micSelect.appendChild(opt);
+          });
+          if (currentVal) micSelect.value = currentVal;
+        } catch (_) {}
+      }
+
+      function detectWiredProfile(label = '') {
+        const lower = label.toLowerCase();
+        if (/usb|type-c|dac|hi-res|condenser|interface|focusrite|rode|shure/i.test(lower)) {
+          wiredProfileBadgeEl.textContent = 'USB Type-C / Hi-Res DAC';
+          return 1.05;
+        }
+        if (/headset|wired|3\.5|trrs|external/i.test(lower)) {
+          wiredProfileBadgeEl.textContent = '3.5mm Wired TRRS Mic';
+          return 1.65;
+        }
+        wiredProfileBadgeEl.textContent = 'Built-in Phone Mic';
+        return 1.4;
+      }
+
+      async function startMicrophone() {
+        try {
+          if (simMode) stopSimulation();
+          if (!navigator.mediaDevices || !navigator.mediaDevices.getUserMedia) {
+            showStatus('เบราว์เซอร์นี้ไม่รองรับไมโครโฟน กรุณาเปิดผ่าน Chrome บน HTTPS หรือใช้โหมดจำลอง', 'error');
+            return;
+          }
+          if (isRunning) return;
+
+          const audioConstraints = {
+            echoCancellation: false,
+            noiseSuppression: false,
+            autoGainControl: false
+          };
+          if (micSelect.value) audioConstraints.deviceId = { exact: micSelect.value };
+          micStream = await navigator.mediaDevices.getUserMedia({ audio: audioConstraints });
+
+          const AudioContextClass = window.AudioContext || window.webkitAudioContext;
+          if (!AudioContextClass) throw new Error('เบราว์เซอร์ไม่รองรับ Web Audio API');
+          audioCtx = new AudioContextClass();
+          if (audioCtx.state === 'suspended') await audioCtx.resume();
+
+          micSource = audioCtx.createMediaStreamSource(micStream);
+          preampGainNode = audioCtx.createGain();
+          highPassFilter = audioCtx.createBiquadFilter();
+          highPassFilter.type = 'highpass';
+          highPassFilter.frequency.value = 55;
+          humNotchFilter = audioCtx.createBiquadFilter();
+          humNotchFilter.type = 'notch';
+          humNotchFilter.frequency.value = 50;
+          humNotchFilter.Q.value = 18;
+          analyser = audioCtx.createAnalyser();
+          analyser.fftSize = SIM_FFT_SIZE;
+          analyser.smoothingTimeConstant = 0.12;
+          preampGainNode.gain.value = parseFloat(gainSlider.value) || 1;
+
+          timeDomainData = new Float32Array(analyser.fftSize);
+          freqDomainData = new Float32Array(analyser.frequencyBinCount);
+          detectWiredProfile(micStream.getAudioTracks()[0]?.label || '');
+          connectAudioGraph();
+          await refreshMicDevices();
+          isRunning = true;
+          toggleMicBtn.textContent = '⏹ ปิดไมค์';
+          toggleMicBtn.className = 'px-4 py-2.5 rounded-xl font-extrabold text-xs sm:text-sm bg-rose-500 hover:bg-rose-400 text-white active:scale-[0.97] transition cursor-pointer';
+          showStatus(`เปิดไมโครโฟนสำเร็จ · Sample rate ${audioCtx.sampleRate.toLocaleString()} Hz`, 'success');
+          updateLoop();
+        } catch (err) {
+          if (micStream) micStream.getTracks().forEach((track) => track.stop());
+          micStream = null;
+          if (audioCtx) { try { await audioCtx.close(); } catch (_) {} }
+          audioCtx = null;
+          analyser = null;
+          micSource = null;
+          showStatus(`ไม่สามารถเปิดไมโครโฟนได้: ${err.message || 'กรุณาอนุญาตสิทธิ์ไมโครโฟน'}`, 'error');
+        }
+      }
+
+      function connectAudioGraph() {
+        if (!micSource || !analyser || !preampGainNode) return;
+        try {
+          micSource.disconnect();
+          preampGainNode.disconnect();
+          if (highPassFilter) highPassFilter.disconnect();
+          if (humNotchFilter) humNotchFilter.disconnect();
+          analyser.disconnect();
+        } catch (_) {}
+
+        micSource.connect(preampGainNode);
+        if (isNoiseShieldEnabled) {
+          preampGainNode.connect(highPassFilter);
+          highPassFilter.connect(humNotchFilter);
+          humNotchFilter.connect(analyser);
+        } else {
+          preampGainNode.connect(analyser);
+        }
+      }
+
+      function stopMicrophone() {
+        isRunning = false;
+        if (rafId) { cancelAnimationFrame(rafId); rafId = null; }
+        if (isRecordingClip && mediaRecorder && mediaRecorder.state !== 'inactive') {
+          try { mediaRecorder.stop(); } catch (_) {}
+          isRecordingClip = false;
+          recordClipBtn.textContent = '⏺ อัดคลิปเสียง';
+        }
+        if (micSource) { try { micSource.disconnect(); } catch (_) {} micSource = null; }
+        if (micStream) { micStream.getTracks().forEach((track) => track.stop()); micStream = null; }
+        if (audioCtx) { audioCtx.close().catch(() => {}); audioCtx = null; }
+        analyser = null;
+        preampGainNode = null;
+        highPassFilter = null;
+        humNotchFilter = null;
+        toggleMicBtn.textContent = '🎤 เปิดไมค์วัดเสียง';
+        toggleMicBtn.className = 'gold-btn px-4 py-2.5 rounded-xl font-extrabold text-xs sm:text-sm text-slate-950 active:scale-[0.97] transition cursor-pointer';
+        updateCompanionReaction(null, null, null);
+        showStatus('ปิดระบบวัดเสียงเรียบร้อยแล้ว', 'info');
+      }
+
+      // Event listeners
+      navTabBtns.forEach((btn) => {
+        btn.addEventListener('click', () => switchTab(btn.dataset.tab));
+      });
+
+      recordClipBtn.addEventListener('click', toggleClipRecording);
+
+      clearClipsBtn.addEventListener('click', () => {
+        savedClips.forEach((c) => URL.revokeObjectURL(c.url));
+        savedClips = [];
+        renderRecordedClips();
+        showStatus('ล้างคลิปเสียงที่บันทึกไว้ทั้งหมดแล้ว', 'info');
+      });
+
+      avatarUploadInput.addEventListener('change', (e) => {
+        const file = e.target.files && e.target.files[0];
+        if (!file) return;
+        const reader = new FileReader();
+        reader.onload = (ev) => {
+          customAvatarImg.src = ev.target.result;
+          customAvatarImg.classList.remove('hidden');
+          coreOrbCanvas.classList.add('hidden');
+          resetAvatarBtn.classList.remove('hidden');
+          showStatus('อัปโหลดรูปโปรไฟล์ของคุณเรียบร้อยแล้ว!', 'success');
+        };
+        reader.readAsDataURL(file);
+      });
+
+      resetAvatarBtn.addEventListener('click', () => {
+        customAvatarImg.classList.add('hidden');
+        coreOrbCanvas.classList.remove('hidden');
+        resetAvatarBtn.classList.add('hidden');
+      });
+
+      simBtns.forEach((btn) => {
+        btn.addEventListener('click', () => startSimulation(btn.dataset.sim));
+      });
+
+      stopSimBtn.addEventListener('click', stopSimulation);
+
+      resetUnlockBtn.addEventListener('click', () => {
+        resetWarmupProgress();
+        showStatus('รีเซ็ตด่านวอร์มเสียงกลับไปเริ่มต้นที่ Octave 3 แล้ว', 'info');
+      });
+
+      warmupModeBtn.addEventListener('click', () => {
+        isProgressiveWarmupEnabled = !isProgressiveWarmupEnabled;
+        if (isProgressiveWarmupEnabled) {
+          warmupModeBtn.textContent = 'โหมดบังคับวอร์มปลดล็อก: เปิดอยู่';
+          warmupModeBtn.className = 'px-3.5 py-2 rounded-xl text-xs font-bold bg-emerald-500 text-slate-950 border border-emerald-400 hover:bg-emerald-400 transition cursor-pointer';
+          showStatus('เปิดโหมดบังคับวอร์มปลดล็อกทีละออคเทฟ', 'success');
+        } else {
+          warmupModeBtn.textContent = 'โหมดบังคับวอร์มปลดล็อก: ปิด (อิสระ)';
+          warmupModeBtn.className = 'px-3.5 py-2 rounded-xl text-xs font-semibold bg-slate-800 text-slate-300 border border-slate-700 hover:bg-slate-700 transition cursor-pointer';
+          showStatus('ปิดโหมดบังคับวอร์ม ระบบเปิดให้วัดข้ามไปทุกออคเทฟได้อิสระ', 'info');
+        }
+        renderOctaveUnlockProgress();
+        renderOctaveBenchmarks(null);
+      });
+
+      micSelect.addEventListener('change', () => {
+        if (isRunning) startMicrophone();
+      });
+
+      toggleMicBtn.addEventListener('click', () => {
+        if (isRunning) stopMicrophone();
+        else startMicrophone();
+      });
+
+      resetPeakBtn.addEventListener('click', () => {
+        peakHz = 0;
+        peakNoteLabel = '--';
+        pitchHistory = [];
+        smoothedDisplayHz = null;
+        recentPitchBuffer = [];
+        midBuffer = [];
+        slowBuffer = [];
+        latestFastHz = null;
+        latestMidHz = null;
+        latestSlowHz = null;
+        resetWarmupProgress();
+        peakFreqEl.textContent = '--.- Hz';
+        peakNoteEl.textContent = 'สูงสุด: --';
+        speedFastFreqEl.textContent = '--.- Hz';
+        speedFastNoteEl.textContent = 'โน้ต: --';
+        speedMidFreqEl.textContent = '--.- Hz';
+        speedMidNoteEl.textContent = 'โน้ต: --';
+        speedSlowFreqEl.textContent = '--.- Hz';
+        speedSlowNoteEl.textContent = 'โน้ต: --';
+        renderChakraMap(null);
+        drawVisualization();
+        showStatus('รีเซ็ตค่าพีคและด่านวอร์มเสียงเรียบร้อยแล้ว', 'info');
+      });
+
+      clearLockBtn.addEventListener('click', () => {
+        currentLockedHz = null;
+        lockedHistory = [];
+        lockedNoteEl.textContent = '--';
+        lockedFreqEl.textContent = '--.- Hz';
+        renderLockedHistory();
+        drawVisualization();
+        showStatus('ล้างตารางล็อกเสียงค้างเรียบร้อยแล้ว', 'info');
+      });
+
+      lockLayersBtn.addEventListener('click', () => {
+        isLayersFrozen = !isLayersFrozen;
+        lockLayersBtn.textContent = isLayersFrozen ? 'แช่แข็งเลเยอร์: เปิดล็อก' : 'แช่แข็งเลเยอร์: ปิด';
+        lockLayersBtn.classList.toggle('bg-fuchsia-500', isLayersFrozen);
+        lockLayersBtn.classList.toggle('text-slate-950', isLayersFrozen);
+      });
+
+      noiseShieldBtn.addEventListener('click', () => {
+        isNoiseShieldEnabled = !isNoiseShieldEnabled;
+        noiseShieldBtn.textContent = isNoiseShieldEnabled
+          ? 'โหมดกันเสียงรบกวน: เปิด (DSP Filter)'
+          : 'โหมดกันเสียงรบกวน: ปิด (Raw Mic)';
+        connectAudioGraph();
+      });
+
+      holdPeakBtn.addEventListener('click', () => {
+        isPeakHoldEnabled = !isPeakHoldEnabled;
+        holdPeakBtn.textContent = isPeakHoldEnabled ? 'โหมดจับพีคสูง: เปิดอยู่' : 'โหมดจับพีคสูง: ปิดอยู่';
+      });
+
+      muscleGuardBtn.addEventListener('click', () => {
+        isHumanMuscleGuardEnabled = !isHumanMuscleGuardEnabled;
+        if (isHumanMuscleGuardEnabled) {
+          muscleGuardBtn.textContent = 'คัดกรองกล้ามเนื้อคอ (Muscle Memory): เปิด';
+          muscleGuardBtn.className = 'px-3.5 py-2 rounded-xl text-xs font-bold bg-emerald-500 text-slate-950 border border-emerald-400 hover:bg-emerald-400 transition cursor-pointer';
+        } else {
+          muscleGuardBtn.textContent = 'คัดกรองกล้ามเนื้อคอ (Muscle Memory): ปิด';
+          muscleGuardBtn.className = 'px-3.5 py-2 rounded-xl text-xs font-semibold bg-slate-800 text-slate-300 border border-slate-700 hover:bg-slate-700 transition cursor-pointer';
+        }
+      });
+
+      exportJsonBtn.addEventListener('click', async () => {
+        const payload = {
+          timestamp: new Date().toISOString(),
+          engine: 'YIN_CMNDF_FFT_94KHZ_PRO',
+          sourceType: simMode ? `SIMULATION_BOT_${simMode.toUpperCase()}` : 'LIVE_WIRED_MICROPHONE',
+          wiredProfile: wiredProfileBadgeEl.textContent,
+          mode: detectionMode,
+          progressiveWarmupEnabled: isProgressiveWarmupEnabled,
+          maxUnlockedOctave: maxUnlockedOctave,
+          humanMuscleMemoryGuard: isHumanMuscleGuardEnabled,
+          multiSpeedCapture: {
+            fastBlinkHz: latestFastHz ? Number(latestFastHz.toFixed(2)) : null,
+            mediumHz: latestMidHz ? Number(latestMidHz.toFixed(2)) : null,
+            slowDelayHz: latestSlowHz ? Number(latestSlowHz.toFixed(2)) : null
+          },
+          currentSmoothedHz: smoothedDisplayHz ? Number(smoothedDisplayHz.toFixed(2)) : null,
+          peakHz: peakHz ? Number(peakHz.toFixed(2)) : null,
+          peakNote: peakNoteLabel,
+          sustainedLockedHz: currentLockedHz ? Number(currentLockedHz.toFixed(2)) : null,
+          recordedClipsCount: savedClips.length,
+          aiVocalAndInstruments: {
+            vocalPercent: latestAiAnalysis.vocalPct,
+            musicPercent: latestAiAnalysis.musicPct,
+            activeInstruments: latestAiAnalysis.instruments
+              .filter((inst) => inst.active)
+              .map((inst) => ({ id: inst.id, name: inst.name, confidence: inst.confidence }))
+          }
+        };
+        try {
+          await navigator.clipboard.writeText(JSON.stringify(payload, null, 2));
+          showStatus('คัดลอกข้อมูล JSON ลงคลิปบอร์ดแล้ว!', 'success');
+        } catch (_) {
+          showStatus('ไม่สามารถเข้าถึงคลิปบอร์ดได้ กรุณาลองใหม่อีกครั้ง', 'error');
+        }
+      });
+
+      modeBtns.forEach((btn) => {
+        btn.addEventListener('click', () => {
+          detectionMode = btn.dataset.mode;
+          modeBtns.forEach((b) => {
+            const active = b.dataset.mode === detectionMode;
+            b.className = active
+              ? 'mode-btn px-3 py-1.5 rounded-lg text-xs font-semibold bg-amber-500 text-slate-950 transition cursor-pointer'
+              : 'mode-btn px-3 py-1.5 rounded-lg text-xs font-semibold bg-slate-800 text-slate-300 border border-slate-700 hover:bg-slate-700 transition cursor-pointer';
+          });
+        });
+      });
+
+      gateSlider.addEventListener('input', () => {
+        gateValueEl.textContent = `${gateSlider.value} dB`;
+      });
+
+      delaySlider.addEventListener('input', () => {
+        const val = parseInt(delaySlider.value, 10);
+        const speedLabel = val <= 48 ? 'ไว' : val <= 160 ? 'ช้า/นิ่ง' : 'หน่วงพิเศษ';
+        delayValueEl.textContent = `${val} ms (${speedLabel})`;
+      });
+
+      gainSlider.addEventListener('input', () => {
+        const val = parseFloat(gainSlider.value);
+        gainValueEl.textContent = `${val.toFixed(1)}x`;
+        if (preampGainNode) {
+          preampGainNode.gain.value = val;
+        }
+      });
+
+      window.addEventListener('resize', resizeCanvas);
+      window.addEventListener('beforeunload', () => {
+        stopSimulation();
+        stopMicrophone();
+      });
+
+      // Initial setup
+      checkEnvironmentSecurity();
+      refreshMicDevices();
+      renderOctaveUnlockProgress();
+      renderOctaveBenchmarks(null);
+      renderChakraMap(null);
+      renderLockedHistory();
+      renderLayerStack([]);
+      renderAiMatrix(latestAiAnalysis);
+      drawHolographicCore();
+      resizeCanvas();
+    })();
+  </script>
+  <script>
+    if ('serviceWorker' in navigator && location.protocol !== 'file:') {
+      window.addEventListener('load', () => navigator.serviceWorker.register('./sw.js').catch(() => {}));
+    }
+  </script>
+</body>
+</html>
