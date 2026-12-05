@@ -18,25 +18,62 @@ import {
   MicrophoneDSPConfig,
   TimeSliceSummary,
 } from './audio/types';
+import {BUILTIN_KARAOKE_SONGS, KaraokeSongSpec} from './audio/songTapeCatalog';
+import {UploadedTrackBufferPair} from './audio/songTapePlayer';
 import {AutonomousBloomLabPanel} from './components/AutonomousBloomLabPanel';
 import {ChromaticOctaveMatrix} from './components/ChromaticOctaveMatrix';
+import {InstrumentalStagePage} from './components/InstrumentalStagePage';
 import {MicDspAndCalibrationPanel} from './components/MicDspAndCalibrationPanel';
 import {OfflineIndicator} from './components/OfflineIndicator';
 import {PrimaryMeterStage} from './components/PrimaryMeterStage';
+import {SingTapeStudio} from './components/SingTapeStudio';
 import {SpectrumVisualizer} from './components/SpectrumVisualizer';
 import {StudioTelemetryAndClipsPanel} from './components/StudioTelemetryAndClipsPanel';
 import {TimeSlicedLabDrawer} from './components/TimeSlicedLabDrawer';
 import {TopTelemetryBar, WorkspaceTab} from './components/TopTelemetryBar';
+import {VocalHeroesWorkspace} from './components/VocalHeroesWorkspace';
+import {WeSingNotificationCenter} from './components/WeSingNotificationCenter';
+import {WeSingTrackUploadPage} from './components/WeSingTrackUploadPage';
 import {WhistleAnalystGuidePanel} from './components/WhistleAnalystGuidePanel';
+import {SonicRunnerWorkspace} from './components/runner/SonicRunnerWorkspace';
+import {loadStoredProgress, saveStoredProgress} from './game/runnerEngine';
+import {ArcanumNotification, PlayerProgress} from './game/types';
 
-const TAB_ORDER: WorkspaceTab[] = ['live', 'matrix', 'timeslice', 'calibration'];
+const TAB_ORDER: WorkspaceTab[] = [
+  'runner',
+  'vocal_heroes',
+  'sing',
+  'instrumental',
+  'upload',
+  'live',
+  'matrix',
+  'timeslice',
+  'calibration',
+];
 
 const TAB_LABELS: Record<WorkspaceTab, string> = {
+  runner: 'SONIC RUNNER',
+  vocal_heroes: 'Vocal Heroes',
+  sing: 'เทปโน้ต',
+  instrumental: 'Instrumental',
+  upload: 'อัพโหลด WeSing',
   live: 'วิเคราะห์สด',
   matrix: 'เมทริกซ์ C–B',
   timeslice: 'แล็บไฟล์เสียง',
   calibration: 'Auto-Tune',
 };
+
+function getInitialTabFromQuery(): WorkspaceTab {
+  if (typeof window === 'undefined') return 'runner';
+  const param = new URLSearchParams(window.location.search).get('tab') as WorkspaceTab | null;
+  if (param && TAB_ORDER.includes(param)) return param;
+  return 'runner';
+}
+
+function getAutostartFromQuery(): boolean {
+  if (typeof window === 'undefined') return false;
+  return new URLSearchParams(window.location.search).get('autostart') === '1';
+}
 
 const INITIAL_DSP: MicrophoneDSPConfig = {
   preset: 'auto_2026',
@@ -80,7 +117,8 @@ export default function App() {
   const recentFramesRef = useRef<AcousticFrame[]>([]);
   const swipeStartRef = useRef<{x: number; y: number; time: number; ignored: boolean} | null>(null);
 
-  const [activeTab, setActiveTab] = useState<WorkspaceTab>('live');
+  const [activeTab, setActiveTab] = useState<WorkspaceTab>(() => getInitialTabFromQuery());
+  const [autostartRunner] = useState<boolean>(() => getAutostartFromQuery());
   const [dsp, setDsp] = useState<MicrophoneDSPConfig>(INITIAL_DSP);
   const [audioInputs, setAudioInputs] = useState<AudioInputOption[]>([]);
   const [telemetry, setTelemetry] = useState<LiveTelemetrySnapshot>(() =>
@@ -103,6 +141,111 @@ export default function App() {
   const [autoCalibrateEnabled, setAutoCalibrateEnabled] = useState<boolean>(true);
   const [calibrationHistory, setCalibrationHistory] = useState<CalibrationCycle[]>([]);
   const [audioSeedSummary, setAudioSeedSummary] = useState<TimeSliceSummary | null>(null);
+
+  // Lifted Game Progress (shared across Runner, Explore, Auto-Upgrade & WeSing Notifications)
+  const [progress, setProgress] = useState<PlayerProgress>(() => loadStoredProgress());
+
+  // Shared Song Library & Uploaded Dual AudioBuffers (SingTape + WeSing Upload + Instrumental Stage)
+  const [songs, setSongs] = useState<KaraokeSongSpec[]>(BUILTIN_KARAOKE_SONGS);
+  const [selectedSongId, setSelectedSongId] = useState<string>(BUILTIN_KARAOKE_SONGS[0].id);
+  const [uploadedBuffersMap, setUploadedBuffersMap] = useState<
+    Record<string, UploadedTrackBufferPair>
+  >({});
+
+  // Global WeSing / StarMaker Notification System
+  const [notifications, setNotifications] = useState<ArcanumNotification[]>(() => [
+    {
+      id: 'welcome_wesing_1',
+      tier: 'GIFT',
+      senderName: 'SONIC ARCANUM × StarMaker',
+      badgeText: 'WELCOME GIFT',
+      title: 'พร้อมลุย! ∞ Wave + Explore + เทปโน้ต + Instrumental แยก',
+      message: 'กดรับโบนัสเปิดตัวหรืออัปโหลดแทร็คเพลง WeSing ได้เลย!',
+      rewardGold: 200,
+      rewardGems: 10,
+      claimed: false,
+      read: false,
+      createdAtMs: Date.now(),
+    },
+  ]);
+  const [activeToast, setActiveToast] = useState<ArcanumNotification | null>(null);
+  const [drawerOpen, setDrawerOpen] = useState<boolean>(false);
+
+  useEffect(() => {
+    saveStoredProgress(progress);
+  }, [progress]);
+
+  // Show welcome toast briefly on first load
+  useEffect(() => {
+    setActiveToast(notifications[0]);
+    // eslint-disable-next-line react-hooks/exhaustive-deps
+  }, []);
+
+  useEffect(() => {
+    if (!activeToast) return;
+    const t = window.setTimeout(() => setActiveToast(null), 4600);
+    return () => window.clearTimeout(t);
+  }, [activeToast]);
+
+  const emitNotification = useCallback(
+    (payload: Omit<ArcanumNotification, 'id' | 'createdAtMs'>) => {
+      const item: ArcanumNotification = {
+        ...payload,
+        id: `notif_${Date.now()}_${Math.floor(Math.random() * 1000)}`,
+        claimed: false,
+        read: false,
+        createdAtMs: Date.now(),
+      };
+      setNotifications((prev) => [item, ...prev].slice(0, 30));
+      setActiveToast(item);
+    },
+    []
+  );
+
+  const handleClaimNotification = useCallback(
+    (id: string) => {
+      const target = notifications.find((n) => n.id === id);
+      if (!target || target.claimed) return;
+      const g = target.rewardGold ?? 0;
+      const d = target.rewardGems ?? 0;
+      setNotifications((prev) =>
+        prev.map((n) => (n.id === id ? {...n, claimed: true, read: true} : n))
+      );
+      if (g > 0 || d > 0) {
+        setProgress((p) => ({
+          ...p,
+          gold: p.gold + g,
+          gems: p.gems + d,
+        }));
+      }
+    },
+    [notifications]
+  );
+
+  const handleAddUploadedSong = useCallback(
+    (song: KaraokeSongSpec, buffers: UploadedTrackBufferPair) => {
+      const key = song.audioKey ?? song.id;
+      setUploadedBuffersMap((prev) => ({...prev, [key]: buffers}));
+      setSongs((prev) => [song, ...prev.filter((s) => s.id !== song.id)]);
+      setSelectedSongId(song.id);
+    },
+    []
+  );
+
+  const handleRemoveUploadedSong = useCallback(
+    (songId: string) => {
+      setSongs((prev) => prev.filter((s) => s.id !== songId));
+      setUploadedBuffersMap((prev) => {
+        const next = {...prev};
+        delete next[songId];
+        return next;
+      });
+      if (selectedSongId === songId) {
+        setSelectedSongId(BUILTIN_KARAOKE_SONGS[0].id);
+      }
+    },
+    [selectedSongId]
+  );
 
   const refreshMics = useCallback(async () => {
     const list = await engineRef.current!.enumerateAudioInputs();
@@ -517,6 +660,95 @@ export default function App() {
         onTouchEnd={handleTouchEnd}
         className="flex-1 max-w-[1600px] w-full mx-auto px-4 lg:px-6 py-5"
       >
+        {activeTab === 'runner' && (
+          <SonicRunnerWorkspace
+            progress={progress}
+            onUpdateProgress={setProgress}
+            voiceLink={{
+              isMicActive: telemetry.sourceMode !== 'idle',
+              isSustainedLocked: telemetry.sustainedLock.status === 'locked_active',
+              measuredNoteLabel: telemetry.frame.noteInfo.label,
+              measuredHz: telemetry.frame.f0Hz ?? 0,
+              measuredDbFs: telemetry.frame.db,
+              dbvtsCode: telemetry.frame.dbvtsForm.code,
+            }}
+            onToggleMic={handleToggleMic}
+            onStartWhistleSweep={() => handleStartSweep('whistle_sweep')}
+            onOpenLabTab={(tab) => setActiveTab(tab)}
+            onOpenSingStudio={() => setActiveTab('sing')}
+            onOpenUploadStudio={() => setActiveTab('upload')}
+            onOpenInstrumentalStage={() => setActiveTab('instrumental')}
+            onEmitNotification={emitNotification}
+            autostart={autostartRunner}
+          />
+        )}
+
+        {activeTab === 'vocal_heroes' && (
+          <VocalHeroesWorkspace
+            songs={songs}
+            selectedSongId={selectedSongId}
+            uploadedBuffersMap={uploadedBuffersMap}
+            telemetry={telemetry}
+            dsp={dsp}
+            audioInputs={audioInputs}
+            onSelectSongId={setSelectedSongId}
+            onAddUploadedSong={handleAddUploadedSong}
+            onRemoveUploadedSong={handleRemoveUploadedSong}
+            onToggleMic={handleToggleMic}
+            onStartWhistleSweep={() => handleStartSweep('whistle_sweep')}
+            onUpdateDsp={handleUpdateDsp}
+            onEmitNotification={emitNotification}
+          />
+        )}
+
+        {activeTab === 'sing' && (
+          <SingTapeStudio
+            songs={songs}
+            selectedSongId={selectedSongId}
+            uploadedBuffersMap={uploadedBuffersMap}
+            detectedHz={telemetry.frame.f0Hz}
+            detectedNoteLabel={telemetry.frame.noteInfo.label}
+            isMicActive={telemetry.sourceMode !== 'idle'}
+            a4Ref={dsp.a4Ref}
+            onSelectSongId={setSelectedSongId}
+            onAddUploadedSong={handleAddUploadedSong}
+            onToggleMic={handleToggleMic}
+            onStartWhistleSweep={() => handleStartSweep('whistle_sweep')}
+            onOpenUploadStudio={() => setActiveTab('upload')}
+            onOpenInstrumentalStage={() => setActiveTab('instrumental')}
+            onEmitNotification={emitNotification}
+          />
+        )}
+
+        {activeTab === 'instrumental' && (
+          <InstrumentalStagePage
+            songs={songs}
+            selectedSongId={selectedSongId}
+            uploadedBuffersMap={uploadedBuffersMap}
+            detectedHz={telemetry.frame.f0Hz}
+            detectedNoteLabel={telemetry.frame.noteInfo.label}
+            isMicActive={telemetry.sourceMode !== 'idle'}
+            a4Ref={dsp.a4Ref}
+            onSelectSongId={setSelectedSongId}
+            onAddUploadedSong={handleAddUploadedSong}
+            onToggleMic={handleToggleMic}
+            onOpenUploadStudio={() => setActiveTab('upload')}
+            onOpenSingStudio={() => setActiveTab('sing')}
+            onEmitNotification={emitNotification}
+          />
+        )}
+
+        {activeTab === 'upload' && (
+          <WeSingTrackUploadPage
+            a4Ref={dsp.a4Ref}
+            onPublishSong={(song, buffers, targetPage) => {
+              handleAddUploadedSong(song, buffers);
+              setActiveTab(targetPage);
+            }}
+            onEmitNotification={emitNotification}
+          />
+        )}
+
         {activeTab === 'live' && (
           <div className="grid grid-cols-1 lg:grid-cols-12 gap-5 items-start">
             {/* Left Studio Control Console */}
@@ -653,6 +885,19 @@ export default function App() {
           </div>
         )}
       </main>
+
+      <WeSingNotificationCenter
+        activeToast={activeToast}
+        notifications={notifications}
+        drawerOpen={drawerOpen}
+        onDismissToast={() => setActiveToast(null)}
+        onToggleDrawer={() => setDrawerOpen((v) => !v)}
+        onClaimNotification={handleClaimNotification}
+        onClearAll={() => {
+          setNotifications([]);
+          setActiveToast(null);
+        }}
+      />
 
       <OfflineIndicator />
     </div>

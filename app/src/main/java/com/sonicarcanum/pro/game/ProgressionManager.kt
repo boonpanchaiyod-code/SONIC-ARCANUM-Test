@@ -16,6 +16,8 @@ data class ActionResult(
 )
 
 object ProgressionManager {
+    private const val MAX_SKILL_DECK = 5
+
     fun selectHero(progress: PlayerProgress, heroId: String): PlayerProgress {
         val hero = GameCatalog.findHero(heroId)
         return progress.copy(
@@ -28,7 +30,11 @@ object ProgressionManager {
         progress.copy(selectedClass = classId)
 
     fun selectMode(progress: PlayerProgress, mode: GameMode): PlayerProgress {
-        val nextRegion = if (mode == GameMode.RAID) "R4" else progress.selectedRegionId
+        val nextRegion = when {
+            mode == GameMode.RAID -> "R4"
+            mode == GameMode.TIME_ATTACK && progress.selectedRegionId == "R2" -> "R5"
+            else -> progress.selectedRegionId
+        }
         return progress.copy(selectedMode = mode, selectedRegionId = nextRegion)
     }
 
@@ -43,7 +49,28 @@ object ProgressionManager {
                 success = false,
             )
         }
-        return ActionResult(progress.copy(selectedRegionId = regionId), "Selected ${GameCatalog.findRegion(regionId).name}")
+        return ActionResult(
+            progress.copy(selectedRegionId = regionId),
+            "Selected ${GameCatalog.findRegion(regionId).name}",
+        )
+    }
+
+    fun toggleSkillInDeck(progress: PlayerProgress, skillId: String): ActionResult {
+        val skill = GameCatalog.skills.find { it.id == skillId }
+            ?: return ActionResult(progress, "Skill not found.", success = false)
+        val deck = progress.equippedSkillDeck.toMutableSet()
+        if (skillId in deck) {
+            if (deck.size <= 1) {
+                return ActionResult(progress, "Keep at least 1 skill equipped for the race.", success = false)
+            }
+            deck.remove(skillId)
+            return ActionResult(progress.copy(equippedSkillDeck = deck), "Removed ${skill.name} from Race Deck")
+        }
+        if (deck.size >= MAX_SKILL_DECK) {
+            return ActionResult(progress, "Skill Deck full (max $MAX_SKILL_DECK).", success = false)
+        }
+        deck.add(skillId)
+        return ActionResult(progress.copy(equippedSkillDeck = deck), "Equipped ${skill.name} (${deck.size}/$MAX_SKILL_DECK)")
     }
 
     fun buyOrEquipItem(progress: PlayerProgress, itemId: String): ActionResult {
@@ -91,8 +118,17 @@ object ProgressionManager {
             return ActionResult(progress, "Need ${cost}G to upgrade ${skill.name}.", success = false)
         }
         val nextMap = progress.skillLevels.toMutableMap().apply { put(skillId, curLevel + 1) }
+        val updatedDeck = if (progress.equippedSkillDeck.size < MAX_SKILL_DECK) {
+            progress.equippedSkillDeck + skillId
+        } else {
+            progress.equippedSkillDeck
+        }
         return ActionResult(
-            progress = progress.copy(gold = progress.gold - cost, skillLevels = nextMap),
+            progress = progress.copy(
+                gold = progress.gold - cost,
+                skillLevels = nextMap,
+                equippedSkillDeck = updatedDeck,
+            ),
             message = "${skill.name} upgraded to Lv.${curLevel + 1}!",
         )
     }
@@ -114,6 +150,7 @@ object ProgressionManager {
             when (finalState.region.id) {
                 "R1" -> unlocked.add("R2")
                 "R2" -> unlocked.add("R3")
+                "R5" -> unlocked.add("R3")
                 "R3" -> unlocked.add("R4")
             }
         }

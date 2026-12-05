@@ -10,6 +10,8 @@ import com.sonicarcanum.pro.model.PlayerProgress
 import com.sonicarcanum.pro.model.RunPhase
 import com.sonicarcanum.pro.model.RunSimulationState
 import com.sonicarcanum.pro.model.RunSummary
+import com.sonicarcanum.pro.model.SkillBoxPickup
+import com.sonicarcanum.pro.model.SkillRarity
 import com.sonicarcanum.pro.model.VoiceLinkSnapshot
 import kotlin.math.abs
 import kotlin.math.max
@@ -17,12 +19,17 @@ import kotlin.math.roundToInt
 
 /**
  * Pure deterministic gameplay simulation for Sonic Arcanum Runner.
- * Strictly separates gameplay resonance mechanics from raw audio DSP readings.
+ * Includes Mystery '?' Skill Box pickups, D-S Rarity reveals, Frozen CC, Combo meter,
+ * Countdown gate, Runner-to-Boss combat, and optional sustained voice overdrive.
  */
 object GameEngine {
     private var nextFxId = 1
 
-    fun createRun(progress: PlayerProgress, modeOverride: GameMode? = null): RunSimulationState {
+    fun createRun(
+        progress: PlayerProgress,
+        modeOverride: GameMode? = null,
+        withCountdown: Boolean = false,
+    ): RunSimulationState {
         val mode = modeOverride ?: progress.selectedMode
         val region = GameCatalog.findRegion(progress.selectedRegionId)
         val hero = GameCatalog.findHero(progress.selectedHeroId)
@@ -55,23 +62,36 @@ object GameEngine {
             HazardObstacle(id = 2, xNorm = 0.34f, lane = -1, type = "Amethyst Spike"),
             HazardObstacle(id = 3, xNorm = 0.48f, lane = 1, type = "Rune Barrier"),
         )
+        val initialSkillBoxes = listOf(
+            SkillBoxPickup(id = 1, xNorm = 0.14f, lane = 0),
+            SkillBoxPickup(id = 2, xNorm = 0.39f, lane = 0),
+        )
+        val initialSkill = GameCatalog.skills.firstOrNull { it.id in progress.equippedSkillDeck }
+            ?: GameCatalog.findSkill("sk_ignis_burst")
 
         return RunSimulationState(
             mode = mode,
             region = region,
             hero = hero,
             phase = RunPhase.CORRIDOR,
+            readyCountdownSec = if (withCountdown) 1.5f else 0f,
             autoRun = progress.autoRunDefault,
             playerHp = maxHp,
             playerMaxHp = maxHp,
             potionsRemaining = progress.potionCount,
             bossHp = bossHp,
             bossMaxHp = bossHp,
+            activeSkillName = initialSkill.name,
+            activeSkillRarity = initialSkill.rarity,
             partyRanks = party,
             obstacles = initialObstacles,
-            combatLog = "Run into ${region.name}: Breach the sealed doors!",
+            skillBoxes = initialSkillBoxes,
+            combatLog = if (withCountdown) "READY? Prepare for ${region.name}!" else "Run into ${region.name}!",
         )
     }
+
+    fun skipCountdown(state: RunSimulationState): RunSimulationState =
+        state.copy(readyCountdownSec = 0f, combatLog = "GO! Sprint through ${state.region.name}!")
 
     fun step(
         state: RunSimulationState,
@@ -81,7 +101,15 @@ object GameEngine {
     ): RunSimulationState {
         if (state.phase == RunPhase.VICTORY || state.phase == RunPhase.DEFEAT) return state
         val dt = rawDtSec.coerceIn(0f, 0.05f)
+        if (state.readyCountdownSec > 0f) {
+            val remaining = max(0f, state.readyCountdownSec - dt)
+            return state.copy(
+                readyCountdownSec = remaining,
+                combatLog = if (remaining <= 0f) "GO! Sprint forward!" else "READY? Starting gate opening...",
+            )
+        }
         var s = tickTimersAndPhysics(state, dt, progress)
+        s = collectSkillBoxes(s, progress)
         s = updateVoiceResonance(s, dt, progress, voice)
         s = advanceCorridorOrBoss(s, dt, progress)
         s = updatePartyRanks(s, dt)
@@ -91,10 +119,8 @@ object GameEngine {
     fun toggleAutoRun(state: RunSimulationState): RunSimulationState =
         state.copy(autoRun = !state.autoRun)
 
-    fun steerLane(state: RunSimulationState, delta: Float): RunSimulationState {
-        val next = (state.playerLane + delta).coerceIn(-1f, 1f)
-        return state.copy(playerLane = next)
-    }
+    fun steerLane(state: RunSimulationState, delta: Float): RunSimulationState =
+        state.copy(playerLane = (state.playerLane + delta).coerceIn(-1f, 1f))
 
     fun triggerJump(state: RunSimulationState): RunSimulationState {
         if (state.playerJumpY > 0.02f || state.phase == RunPhase.VICTORY || state.phase == RunPhase.DEFEAT) {
@@ -133,33 +159,19 @@ object GameEngine {
         } else {
             state.bossHp
         }
-        val fx = FloatingNumber(
-            id = nextFxId++,
-            text = if (isCrit) "$dmg!" else "$dmg",
-            xNorm = 0.50f,
-            yNorm = 0.36f,
-            isCrit = isCrit,
-            ttlSec = 0.75f,
-        )
-        val log = if (state.phase == RunPhase.BOSS_ARENA) {
-            "Slash dealt $dmg damage!"
-        } else {
-            "Cleared runic shard (+$dmg force)"
-        }
-        val nextPhase = if (nextBossHp <= 0 && state.phase == RunPhase.BOSS_ARENA) {
-            resolveBossDefeated(state)
-        } else {
-            state.phase
-        }
+        val fx = FloatingNumber(nextFxId++, if (isCrit) "$dmg!" else "$dmg", 0.50f, 0.36f, isCrit, 0.75f)
+        val nextPhase = if (nextBossHp <= 0 && state.phase == RunPhase.BOSS_ARENA) RunPhase.VICTORY else state.phase
         return state.copy(
             attackCooldownSec = 0.38f,
             slashFxTimerSec = 0.25f,
             bossHp = nextBossHp,
             phase = nextPhase,
+            comboCount = state.comboCount + 1,
+            comboResetTimerSec = 3.2f,
             hitsLanded = state.hitsLanded + if (state.phase == RunPhase.BOSS_ARENA) 1 else 0,
             styleScore = state.styleScore + if (state.phase == RunPhase.BOSS_ARENA) 18 else 6,
             floatingNumbers = (state.floatingNumbers + fx).takeLast(6),
-            combatLog = log,
+            combatLog = if (state.phase == RunPhase.BOSS_ARENA) "Slash dealt $dmg damage!" else "Runic slash (+$dmg force)",
         )
     }
 
@@ -167,38 +179,30 @@ object GameEngine {
         if (state.skillCooldownSec > 0f || state.phase == RunPhase.VICTORY || state.phase == RunPhase.DEFEAT) {
             return state
         }
-        val dmg = computeAttackDamage(progress, state, multiplier = 2.15f)
+        val rarityMul = state.activeSkillRarity.powerMultiplier
+        val dmg = computeAttackDamage(progress, state, multiplier = 1.45f * rarityMul)
         val healAmt = if (progress.selectedHeroId == "aurelia" || state.mode == GameMode.TEAM) 120 else 0
         val nextHp = (state.playerHp + healAmt).coerceAtMost(state.playerMaxHp)
-        val nextBossHp = if (state.phase == RunPhase.BOSS_ARENA) {
-            (state.bossHp - dmg).coerceAtLeast(0)
-        } else {
-            state.bossHp
-        }
-        val fx = FloatingNumber(
-            id = nextFxId++,
-            text = "SKILL $dmg!",
-            xNorm = 0.48f,
-            yNorm = 0.30f,
-            isCrit = true,
-            ttlSec = 0.95f,
-        )
-        val nextPhase = if (nextBossHp <= 0 && state.phase == RunPhase.BOSS_ARENA) {
-            resolveBossDefeated(state)
-        } else {
-            state.phase
-        }
+        val isFreeze = state.activeSkillName.contains("Cryo", ignoreCase = true)
+        val nextFrozenSec = if (isFreeze && state.phase == RunPhase.BOSS_ARENA) 2.4f else state.bossFrozenSec
+        val nextBossHp = if (state.phase == RunPhase.BOSS_ARENA) (state.bossHp - dmg).coerceAtLeast(0) else state.bossHp
+        val fxText = if (isFreeze) "FROZEN! $dmg" else "[${state.activeSkillRarity.grade}] $dmg!"
+        val fx = FloatingNumber(nextFxId++, fxText, 0.48f, 0.28f, true, 0.95f)
+        val nextPhase = if (nextBossHp <= 0 && state.phase == RunPhase.BOSS_ARENA) RunPhase.VICTORY else state.phase
         return state.copy(
-            skillCooldownSec = 3.5f,
-            slashFxTimerSec = 0.40f,
+            skillCooldownSec = 3.4f,
+            slashFxTimerSec = 0.42f,
             shieldTimerSec = max(state.shieldTimerSec, 2.0f),
+            bossFrozenSec = nextFrozenSec,
             playerHp = nextHp,
             bossHp = nextBossHp,
             phase = nextPhase,
+            comboCount = state.comboCount + 2,
+            comboResetTimerSec = 3.5f,
             hitsLanded = state.hitsLanded + if (state.phase == RunPhase.BOSS_ARENA) 2 else 0,
-            styleScore = state.styleScore + 45,
+            styleScore = state.styleScore + 48,
             floatingNumbers = (state.floatingNumbers + fx).takeLast(6),
-            combatLog = "${state.hero.name} unleashed Arcane Skill ($dmg)!",
+            combatLog = "[${state.activeSkillRarity.grade}] ${state.activeSkillName} hit for $dmg!",
         )
     }
 
@@ -208,14 +212,7 @@ object GameEngine {
         }
         val healFactor = if (progress.selectedHeroId == "aurelia") 0.38f else 0.30f
         val healAmt = (state.playerMaxHp * healFactor).roundToInt()
-        val fx = FloatingNumber(
-            id = nextFxId++,
-            text = "+$healAmt HP",
-            xNorm = 0.36f,
-            yNorm = 0.64f,
-            isCrit = false,
-            ttlSec = 0.85f,
-        )
+        val fx = FloatingNumber(nextFxId++, "+$healAmt HP", 0.36f, 0.64f, false, 0.85f)
         return state.copy(
             potionsRemaining = state.potionsRemaining - 1,
             playerHp = (state.playerHp + healAmt).coerceAtMost(state.playerMaxHp),
@@ -247,8 +244,10 @@ object GameEngine {
             elapsedSec = state.elapsedSec,
             rankPlacement = playerRank,
             styleScore = state.styleScore,
+            maxCombo = state.comboCount,
             hitsLanded = state.hitsLanded,
             shockwavesDodged = state.shockwavesDodged,
+            skillBoxesCollected = state.skillBoxesCollected,
             rewardGold = gold,
             rewardGems = gems,
             rewardXp = xp,
@@ -268,14 +267,17 @@ object GameEngine {
             jumpVy = 0f
         }
 
+        val speedMul = if (state.mode == GameMode.TIME_ATTACK) 1.18f else 1.0f
         val stepDist = if (state.phase == RunPhase.CORRIDOR && state.autoRun) {
-            val speedBonus = state.hero.baseSpeed * progress.selectedClass.speedFactor *
+            val speedBonus = state.hero.baseSpeed * progress.selectedClass.speedFactor * speedMul *
                 (1f + (GameCatalog.findItem(progress.equippedWeaponId)?.speedBonus ?: 0f))
             dt * 0.085f * speedBonus
         } else {
             0f
         }
 
+        val nextComboTimer = max(0f, state.comboResetTimerSec - dt)
+        val nextCombo = if (nextComboTimer == 0f) 0 else state.comboCount
         val nextFloats = state.floatingNumbers
             .map { it.copy(ttlSec = it.ttlSec - dt, yNorm = it.yNorm - dt * 0.14f) }
             .filter { it.ttlSec > 0f }
@@ -291,8 +293,49 @@ object GameEngine {
             shieldTimerSec = max(0f, state.shieldTimerSec - dt),
             slashFxTimerSec = max(0f, state.slashFxTimerSec - dt),
             overdriveTimerSec = max(0f, state.overdriveTimerSec - dt),
+            bossFrozenSec = max(0f, state.bossFrozenSec - dt),
+            skillRevealTimerSec = max(0f, state.skillRevealTimerSec - dt),
+            comboResetTimerSec = nextComboTimer,
+            comboCount = nextCombo,
             distanceProgress = (state.distanceProgress + stepDist).coerceAtMost(1.0f),
             floatingNumbers = nextFloats,
+        )
+    }
+
+    private fun collectSkillBoxes(state: RunSimulationState, progress: PlayerProgress): RunSimulationState {
+        if (state.phase != RunPhase.CORRIDOR) return state
+        val deckSkills = progress.equippedSkillDeck
+            .map { GameCatalog.findSkill(it) }
+            .ifEmpty { listOf(GameCatalog.findSkill("sk_ignis_burst")) }
+        var collected = state.skillBoxesCollected
+        var nextName = state.activeSkillName
+        var nextRarity = state.activeSkillRarity
+        var revealSec = state.skillRevealTimerSec
+        var cdReset = state.skillCooldownSec
+        var nextLog = state.combatLog
+        val updatedBoxes = state.skillBoxes.map { box ->
+            val laneOk = abs(state.playerLane - box.lane) < 0.7f
+            if (box.active && laneOk && state.distanceProgress >= box.xNorm) {
+                val chosen = deckSkills[collected % deckSkills.size]
+                collected += 1
+                nextName = chosen.name
+                nextRarity = if (collected % 2 == 0) SkillRarity.S else chosen.rarity
+                revealSec = 2.6f
+                cdReset = 0f
+                nextLog = "Mystery Box -> [${nextRarity.grade}] $nextName Ready!"
+                box.copy(active = false)
+            } else {
+                box
+            }
+        }
+        return state.copy(
+            skillBoxes = updatedBoxes,
+            skillBoxesCollected = collected,
+            activeSkillName = nextName,
+            activeSkillRarity = nextRarity,
+            skillRevealTimerSec = revealSec,
+            skillCooldownSec = cdReset,
+            combatLog = nextLog,
         )
     }
 
@@ -302,9 +345,7 @@ object GameEngine {
         progress: PlayerProgress,
         voice: VoiceLinkSnapshot,
     ): RunSimulationState {
-        if (!progress.micReactiveEnabled || !voice.isSustainedLocked) {
-            return state
-        }
+        if (!progress.micReactiveEnabled || !voice.isSustainedLocked) return state
         val gainRate = if (progress.selectedHeroId == "lyris") 52f else 40f
         val nextCharge = state.resonanceCharge + gainRate * dt
         if (nextCharge >= 100f) {
@@ -314,19 +355,8 @@ object GameEngine {
             } else {
                 state.bossHp
             }
-            val nextPhase = if (nextBossHp <= 0 && state.phase == RunPhase.BOSS_ARENA) {
-                resolveBossDefeated(state)
-            } else {
-                state.phase
-            }
-            val fx = FloatingNumber(
-                id = nextFxId++,
-                text = "SONIC ${burstDmg}!",
-                xNorm = 0.52f,
-                yNorm = 0.25f,
-                isCrit = true,
-                ttlSec = 1.0f,
-            )
+            val nextPhase = if (nextBossHp <= 0 && state.phase == RunPhase.BOSS_ARENA) RunPhase.VICTORY else state.phase
+            val fx = FloatingNumber(nextFxId++, "SONIC ${burstDmg}!", 0.52f, 0.25f, true, 1.0f)
             return state.copy(
                 resonanceCharge = 0f,
                 overdriveTimerSec = 4.0f,
@@ -369,7 +399,7 @@ object GameEngine {
                     playerHp = 0,
                     phase = RunPhase.DEFEAT,
                     obstacles = updatedObs,
-                    combatLog = "Defeated in Courtyard hazards!",
+                    combatLog = "Defeated in stage hazards!",
                 )
             }
             if (state.distanceProgress >= state.region.corridorTarget) {
@@ -385,10 +415,7 @@ object GameEngine {
             }
             return state.copy(playerHp = hp, shockwavesDodged = dodged, obstacles = updatedObs)
         }
-
-        if (state.phase == RunPhase.BOSS_ARENA) {
-            return stepBossAi(state, dt, progress)
-        }
+        if (state.phase == RunPhase.BOSS_ARENA) return stepBossAi(state, dt, progress)
         return state
     }
 
@@ -397,12 +424,14 @@ object GameEngine {
         dt: Float,
         progress: PlayerProgress,
     ): RunSimulationState {
+        if (state.bossFrozenSec > 0f) {
+            return state.copy(combatLog = "Boss FROZEN (${state.bossFrozenSec.toInt() + 1}s) — Attack now!")
+        }
         val nextTimer = state.bossPhaseTimerSec - dt
         if (nextTimer > 0f) {
             val orbX = if (state.bossOrbActive) (state.bossOrbX - dt * 0.72f) else state.bossOrbX
             return state.copy(bossPhaseTimerSec = nextTimer, bossOrbX = orbX)
         }
-
         val raged = state.bossHp < state.bossMaxHp / 2
         val windupSec = if (raged) 0.78f else 1.0f
         return when (state.bossPhase) {
@@ -413,15 +442,11 @@ object GameEngine {
                     BossActionPhase.WINDUP_ORB
                 }
                 val label = if (nextAttack == BossActionPhase.WINDUP_SLAM) {
-                    "WARNING: Colossus winding up Seismic Slam — JUMP!"
+                    "WARNING: Seismic Slam — JUMP!"
                 } else {
                     "WARNING: Amethyst Void Orb — DASH!"
                 }
-                state.copy(
-                    bossPhase = nextAttack,
-                    bossPhaseTimerSec = windupSec,
-                    combatLog = label,
-                )
+                state.copy(bossPhase = nextAttack, bossPhaseTimerSec = windupSec, combatLog = label)
             }
             BossActionPhase.WINDUP_SLAM -> {
                 val safe = state.playerJumpY > 0.22f || state.dashTimerSec > 0f || state.shieldTimerSec > 0f
@@ -497,9 +522,5 @@ object GameEngine {
         val dashBoost = if (state.dashTimerSec > 0f && state.hero.id == "ignis") 1.15f else 1.0f
         val overdriveBoost = if (state.overdriveTimerSec > 0f) 1.35f else 1.0f
         return (base * multiplier * dashBoost * overdriveBoost).roundToInt()
-    }
-
-    private fun resolveBossDefeated(state: RunSimulationState): RunPhase {
-        return RunPhase.VICTORY
     }
 }

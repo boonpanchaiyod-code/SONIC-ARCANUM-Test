@@ -138,6 +138,28 @@ class GameViewModel(application: Application) : AndroidViewModel(application) {
         commitProgress(result.progress, result.message)
     }
 
+    fun toggleSkillInDeck(skillId: String) {
+        val result = ProgressionManager.toggleSkillInDeck(_uiState.value.progress, skillId)
+        commitProgress(result.progress, result.message)
+    }
+
+    fun selectMultiverseRealm(code: String) {
+        val realm = com.sonicarcanum.pro.data.GameCatalog.multiverseRealms.find { it.code == code } ?: return
+        if (!realm.playableNow) {
+            _uiState.update {
+                it.copy(toastMessage = "${realm.name} (${realm.genre}) is slated for Multiverse expansion.")
+            }
+            return
+        }
+        if (code == "04") {
+            toggleMicReactive(true)
+            navigate(GameRoute.SONIC_STUDIO)
+        } else {
+            selectMode(GameMode.RACE)
+            navigate(GameRoute.MODE_SELECT)
+        }
+    }
+
     fun claimMission(missionId: String) {
         val result = ProgressionManager.claimMission(_uiState.value.progress, missionId)
         commitProgress(result.progress, result.message)
@@ -185,7 +207,7 @@ class GameViewModel(application: Application) : AndroidViewModel(application) {
         } else {
             cur.progress
         }
-        val initialRun = GameEngine.createRun(activeProgress, modeOverride)
+        val initialRun = GameEngine.createRun(activeProgress, modeOverride, withCountdown = true)
         _uiState.update {
             it.copy(
                 progress = activeProgress,
@@ -198,6 +220,10 @@ class GameViewModel(application: Application) : AndroidViewModel(application) {
             )
         }
         startLoop()
+    }
+
+    fun skipCountdown() {
+        mutateRun { GameEngine.skipCountdown(it) }
     }
 
     fun togglePause() {

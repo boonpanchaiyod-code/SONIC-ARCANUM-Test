@@ -102,13 +102,39 @@ fun GameplayScreen(
                 verticalAlignment = Alignment.Top,
             ) {
                 PartyRankStrip(ranks = run.partyRanks)
-                if (uiState.progress.micReactiveEnabled) {
-                    VoiceResonanceBadge(
-                        note = voice.measuredNoteLabel,
-                        hz = voice.measuredHz,
-                        charge = run.resonanceCharge,
-                        onTapMic = onRequestMic,
-                    )
+                Column(horizontalAlignment = Alignment.End, verticalArrangement = Arrangement.spacedBy(4.dp)) {
+                    if (run.comboCount > 1) {
+                        Text(
+                            text = "${run.comboCount} COMBO",
+                            color = AmberPrimary,
+                            fontSize = 13.sp,
+                            fontWeight = FontWeight.ExtraBold,
+                            modifier = Modifier
+                                .background(Color(0xCC1E1032), RoundedCornerShape(8.dp))
+                                .border(1.dp, AmberPrimary, RoundedCornerShape(8.dp))
+                                .padding(horizontal = 8.dp, vertical = 3.dp),
+                        )
+                    }
+                    if (run.skillRevealTimerSec > 0f) {
+                        Text(
+                            text = "SKILL: [${run.activeSkillRarity.grade}] ${run.activeSkillName}",
+                            color = Color(run.activeSkillRarity.colorHex),
+                            fontSize = 11.sp,
+                            fontWeight = FontWeight.ExtraBold,
+                            modifier = Modifier
+                                .background(Color(0xCC0D1426), RoundedCornerShape(8.dp))
+                                .border(1.dp, Color(run.activeSkillRarity.colorHex), RoundedCornerShape(8.dp))
+                                .padding(horizontal = 8.dp, vertical = 3.dp),
+                        )
+                    }
+                    if (uiState.progress.micReactiveEnabled) {
+                        VoiceResonanceBadge(
+                            note = voice.measuredNoteLabel,
+                            hz = voice.measuredHz,
+                            charge = run.resonanceCharge,
+                            onTapMic = onRequestMic,
+                        )
+                    }
                 }
             }
 
@@ -126,7 +152,12 @@ fun GameplayScreen(
             }
         }
 
-        if (uiState.isPaused) {
+        if (run.readyCountdownSec > 0f) {
+            CountdownGateOverlay(
+                remainingSec = run.readyCountdownSec,
+                onSkip = vm::skipCountdown,
+            )
+        } else if (uiState.isPaused) {
             PauseModal(
                 onResume = vm::togglePause,
                 onRestart = { vm.startRun() },
@@ -306,6 +337,34 @@ private fun ArenaCanvasLayer(run: RunSimulationState, modifier: Modifier = Modif
                         size = Size(48f, 32f),
                     )
                 }
+            }
+
+            run.skillBoxes.filter { it.active }.forEach { box ->
+                val rel = (box.xNorm - run.distanceProgress)
+                if (rel in -0.02f..0.32f) {
+                    val bx = size.width * (0.5f + box.lane * 0.24f)
+                    val by = size.height * (0.40f + (1f - rel / 0.32f) * 0.28f)
+                    drawRect(
+                        color = AmberPrimary,
+                        topLeft = Offset(bx - 18f, by - 18f),
+                        size = Size(36f, 36f),
+                    )
+                    drawRect(
+                        color = CyanAccent,
+                        topLeft = Offset(bx - 18f, by - 18f),
+                        size = Size(36f, 36f),
+                        style = Stroke(width = 3f),
+                    )
+                }
+            }
+
+            if (run.bossFrozenSec > 0f && run.phase == RunPhase.BOSS_ARENA) {
+                drawCircle(
+                    color = CyanAccent.copy(alpha = 0.45f),
+                    radius = 96f,
+                    center = Offset(size.width * 0.5f, size.height * 0.28f),
+                    style = Stroke(width = 6f),
+                )
             }
 
             if (run.shieldTimerSec > 0f) {
@@ -491,7 +550,11 @@ fun ResultsScreen(uiState: GameUiState, vm: GameViewModel) {
             Text("Region: ${summary.regionName} (${summary.mode.label})", color = TextPrimary)
             Text("Race Placement: #${summary.rankPlacement}", color = AmberPrimary, fontWeight = FontWeight.Bold)
             Text(String.format(Locale.US, "Clear Time: %.2fs", summary.elapsedSec), color = CyanAccent)
-            Text("Style Score: ${summary.styleScore} · Hits: ${summary.hitsLanded} · Dodges: ${summary.shockwavesDodged}", color = TextMuted)
+            Text(
+                text = "Style ${summary.styleScore} · Max Combo ${summary.maxCombo} · ? Boxes ${summary.skillBoxesCollected}",
+                color = TextMuted,
+            )
+            Text("Hits Landed: ${summary.hitsLanded} · Attacks Dodged: ${summary.shockwavesDodged}", color = TextMuted)
         }
         Spacer(modifier = Modifier.height(16.dp))
         Button(
@@ -500,6 +563,23 @@ fun ResultsScreen(uiState: GameUiState, vm: GameViewModel) {
             colors = ButtonDefaults.buttonColors(containerColor = AmberPrimary, contentColor = LabBg),
         ) {
             Text("OPEN REWARD VAULT", fontWeight = FontWeight.ExtraBold)
+        }
+    }
+}
+
+@Composable
+private fun CountdownGateOverlay(remainingSec: Float, onSkip: () -> Unit) {
+    val digit = kotlin.math.ceil((remainingSec * 2f).toDouble()).toInt().coerceIn(1, 3)
+    Box(
+        modifier = Modifier.fillMaxSize().background(Color(0x99040712)),
+        contentAlignment = Alignment.Center,
+    ) {
+        Column(horizontalAlignment = Alignment.CenterHorizontally, verticalArrangement = Arrangement.spacedBy(12.dp)) {
+            Text("READY?", color = CyanAccent, fontSize = 24.sp, fontWeight = FontWeight.ExtraBold)
+            Text("$digit", color = AmberPrimary, fontSize = 68.sp, fontWeight = FontWeight.ExtraBold)
+            OutlinedButton(onClick = onSkip) {
+                Text("SKIP >>", color = TextPrimary, fontWeight = FontWeight.Bold)
+            }
         }
     }
 }

@@ -3,7 +3,16 @@ import {Mic, MicOff} from 'lucide-react';
 import {SignalSourceMode} from '../audio/liveAudioEngine';
 import {PWAInstallButton} from './PWAInstallButton';
 
-export type WorkspaceTab = 'live' | 'matrix' | 'timeslice' | 'calibration';
+export type WorkspaceTab =
+  | 'runner'
+  | 'vocal_heroes'
+  | 'sing'
+  | 'instrumental'
+  | 'upload'
+  | 'live'
+  | 'matrix'
+  | 'timeslice'
+  | 'calibration';
 
 interface TopTelemetryBarProps {
   activeTab: WorkspaceTab;
@@ -16,10 +25,15 @@ interface TopTelemetryBarProps {
 }
 
 const TABS: {id: WorkspaceTab; label: string}[] = [
+  {id: 'runner', label: 'SONIC RUNNER'},
+  {id: 'vocal_heroes', label: 'Vocal Heroes'},
+  {id: 'sing', label: 'เทปโน้ต'},
+  {id: 'instrumental', label: 'Instrumental'},
+  {id: 'upload', label: 'อัพโหลด WeSing'},
   {id: 'live', label: 'วิเคราะห์สด'},
-  {id: 'matrix', label: 'เมทริกซ์ C–B (Oct 0–12)'},
-  {id: 'timeslice', label: 'แล็บวิเคราะห์ไฟล์เสียง'},
-  {id: 'calibration', label: 'ระบบปรับจูนอัตโนมัติ'},
+  {id: 'matrix', label: 'เมทริกซ์ C–B'},
+  {id: 'timeslice', label: 'แล็บไฟล์เสียง'},
+  {id: 'calibration', label: 'Auto-Tune'},
 ];
 
 export const TopTelemetryBar: React.FC<TopTelemetryBarProps> = ({
@@ -35,13 +49,13 @@ export const TopTelemetryBar: React.FC<TopTelemetryBarProps> = ({
 
   return (
     <header className="border-b border-slate-800/90 bg-[#07090E]/95 backdrop-blur-sm sticky top-0 z-30">
-      <div className="max-w-[1600px] mx-auto px-4 lg:px-6 h-14 flex items-center justify-between gap-4 sm:gap-8">
+      <div className="max-w-[1600px] mx-auto px-4 lg:px-6 h-14 flex items-center justify-between gap-4 sm:gap-6">
         {/* Zone 1: Single-line Brand Wordmark */}
         <a
           href="#top"
           onClick={(e) => {
             e.preventDefault();
-            onSelectTab('live');
+            onSelectTab('runner');
           }}
           className="text-base font-semibold tracking-tight text-slate-100 whitespace-nowrap shrink-0 flex items-center gap-2.5"
         >
@@ -50,7 +64,7 @@ export const TopTelemetryBar: React.FC<TopTelemetryBarProps> = ({
         </a>
 
         {/* Zone 2: Clean Single-Line Navigation Links */}
-        <nav aria-label="Workspace sections" className="hidden md:flex items-center gap-6 overflow-x-auto">
+        <nav aria-label="Workspace sections" className="hidden md:flex items-center gap-3 xl:gap-4 overflow-x-auto">
           {TABS.map((tab) => {
             const isActive = activeTab === tab.id;
             return (
@@ -58,7 +72,7 @@ export const TopTelemetryBar: React.FC<TopTelemetryBarProps> = ({
                 key={tab.id}
                 type="button"
                 onClick={() => onSelectTab(tab.id)}
-                className={`text-sm font-medium whitespace-nowrap shrink-0 py-1 border-b-2 transition-colors cursor-pointer focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-amber-400/60 ${
+                className={`text-xs xl:text-sm font-medium whitespace-nowrap shrink-0 py-1 border-b-2 transition-colors cursor-pointer focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-amber-400/60 ${
                   isActive
                     ? 'text-amber-300 border-amber-400'
                     : 'text-slate-400 border-transparent hover:text-slate-100'
@@ -72,7 +86,7 @@ export const TopTelemetryBar: React.FC<TopTelemetryBarProps> = ({
 
         {/* Zone 3: PWA Install + Single Primary Action + Compact Sample-Rate Context */}
         <div className="flex items-center gap-3 shrink-0">
-          <div className="hidden xl:flex items-center gap-2 text-xs font-mono tabular-nums text-slate-400 whitespace-nowrap">
+          <div className="hidden 2xl:flex items-center gap-2 text-xs font-mono tabular-nums text-slate-400 whitespace-nowrap">
             <span>{(sampleRate / 1000).toFixed(1)} kHz</span>
             <span aria-hidden="true">·</span>
             <span>Nyquist {(nyquistHz / 1000).toFixed(1)} kHz</span>

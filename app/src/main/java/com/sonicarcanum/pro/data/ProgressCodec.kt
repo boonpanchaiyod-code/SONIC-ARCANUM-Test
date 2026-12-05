@@ -26,6 +26,7 @@ object ProgressCodec {
             "equippedRelicId" to progress.equippedRelicId,
             "potionCount" to progress.potionCount.toString(),
             "skillLevels" to progress.skillLevels.entries.joinToString(",") { "${it.key}:${it.value}" },
+            "equippedSkillDeck" to progress.equippedSkillDeck.joinToString(","),
             "missionCounts" to progress.missionCounts.entries.joinToString(",") { "${it.key}:${it.value}" },
             "claimedMissions" to progress.claimedMissions.joinToString(","),
             "micReactiveEnabled" to progress.micReactiveEnabled.toString(),
@@ -66,6 +67,8 @@ object ProgressCodec {
             equippedRelicId = map["equippedRelicId"] ?: defaults.equippedRelicId,
             potionCount = map["potionCount"]?.toIntOrNull()?.coerceIn(0, 99) ?: defaults.potionCount,
             skillLevels = parseIntMap(map["skillLevels"], defaults.skillLevels),
+            equippedSkillDeck = parseSet(map["equippedSkillDeck"], defaults.equippedSkillDeck)
+                .ifEmpty { defaults.equippedSkillDeck },
             missionCounts = parseIntMap(map["missionCounts"], defaults.missionCounts),
             claimedMissions = parseSet(map["claimedMissions"], defaults.claimedMissions),
             micReactiveEnabled = map["micReactiveEnabled"]?.toBooleanStrictOrNull() ?: defaults.micReactiveEnabled,

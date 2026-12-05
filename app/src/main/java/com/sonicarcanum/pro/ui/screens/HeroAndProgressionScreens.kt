@@ -23,6 +23,10 @@ import androidx.compose.material3.LinearProgressIndicator
 import androidx.compose.material3.OutlinedButton
 import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
+import androidx.compose.runtime.getValue
+import androidx.compose.runtime.mutableStateOf
+import androidx.compose.runtime.remember
+import androidx.compose.runtime.setValue
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.graphics.Color
@@ -34,6 +38,8 @@ import com.sonicarcanum.pro.data.GameCatalog
 import com.sonicarcanum.pro.model.EquipSlot
 import com.sonicarcanum.pro.model.GameRoute
 import com.sonicarcanum.pro.model.HeroClassId
+import com.sonicarcanum.pro.model.SkillCategory
+import com.sonicarcanum.pro.model.SkillRarity
 import com.sonicarcanum.pro.ui.GameUiState
 import com.sonicarcanum.pro.ui.GameViewModel
 import com.sonicarcanum.pro.ui.HubOverlayTab
@@ -64,11 +70,12 @@ fun CharacterSelectScreen(uiState: GameUiState, vm: GameViewModel) {
         ScreenTopBar("GUARDIAN ROSTER", uiState.progress.gold, uiState.progress.gems, vm::navigateBack)
         GameCatalog.heroes.forEach { hero ->
             val selected = uiState.progress.selectedHeroId == hero.id
+            val borderTint = if (selected) Color(hero.accentHex) else LabBorder
             Row(
                 modifier = Modifier
                     .fillMaxWidth()
                     .background(LabSurface, RoundedCornerShape(12.dp))
-                    .border(if (selected) 2.dp else 1.dp, if (selected) Color(hero.accentHex) else LabBorder, RoundedCornerShape(12.dp))
+                    .border(if (selected) 2.dp else 1.dp, borderTint, RoundedCornerShape(12.dp))
                     .clickable { vm.selectHero(hero.id) }
                     .padding(12.dp),
                 verticalAlignment = Alignment.CenterVertically,
@@ -151,12 +158,19 @@ fun CharacterInfoScreen(uiState: GameUiState, vm: GameViewModel) {
             HeroAvatar(heroId = hero.id, accentHex = hero.accentHex, size = 68.dp)
             Spacer(modifier = Modifier.width(12.dp))
             Column {
-                Text(hero.name, color = TextPrimary, fontWeight = FontWeight.ExtraBold, fontSize = 17.sp)
+                val starsLabel = "★".repeat(hero.stars.coerceIn(1, 5))
+                Text("${hero.name} $starsLabel", color = TextPrimary, fontWeight = FontWeight.ExtraBold, fontSize = 16.sp)
                 Text("${hero.epithet} · ${uiState.progress.selectedClass.title}", color = CyanAccent, fontSize = 12.sp)
                 Text("Power Stats: HP $totalHp · ATK $totalAtk", color = AmberPrimary, fontSize = 12.sp)
             }
         }
-        StanceCharacterCanvas(accentHex = hero.accentHex, modifier = Modifier.fillMaxWidth().height(150.dp))
+        StanceCharacterCanvas(accentHex = hero.accentHex, modifier = Modifier.fillMaxWidth().height(130.dp))
+        HeroStatBarsCard(
+            speed = hero.speedStat,
+            attack = hero.attackStat,
+            control = hero.controlStat,
+            support = hero.supportStat,
+        )
         Text(hero.lore, color = TextMuted, fontSize = 12.sp)
         Text("Signature Trait: ${hero.signatureTrait}", color = EmeraldLock, fontSize = 12.sp, fontWeight = FontWeight.SemiBold)
         Row(horizontalArrangement = Arrangement.spacedBy(8.dp), modifier = Modifier.fillMaxWidth()) {
@@ -172,9 +186,40 @@ fun CharacterInfoScreen(uiState: GameUiState, vm: GameViewModel) {
                 modifier = Modifier.weight(1f),
                 colors = ButtonDefaults.buttonColors(containerColor = CyanAccent, contentColor = LabBg),
             ) {
-                Text("SKILLS", fontWeight = FontWeight.Bold)
+                Text("SKILL DECK", fontWeight = FontWeight.Bold)
             }
         }
+    }
+}
+
+@Composable
+private fun HeroStatBarsCard(speed: Int, attack: Int, control: Int, support: Int) {
+    Column(
+        modifier = Modifier
+            .fillMaxWidth()
+            .background(LabSurface, RoundedCornerShape(10.dp))
+            .border(1.dp, LabBorder, RoundedCornerShape(10.dp))
+            .padding(12.dp),
+        verticalArrangement = Arrangement.spacedBy(6.dp),
+    ) {
+        StatMeterRow("Speed", speed, AmberPrimary)
+        StatMeterRow("Attack", attack, Color(0xFFEF4444))
+        StatMeterRow("Control", control, CyanAccent)
+        StatMeterRow("Support", support, EmeraldLock)
+    }
+}
+
+@Composable
+private fun StatMeterRow(label: String, value: Int, color: Color) {
+    Row(verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.spacedBy(8.dp)) {
+        Text(label, color = TextMuted, fontSize = 11.sp, modifier = Modifier.width(64.dp))
+        LinearProgressIndicator(
+            progress = { (value / 100f).coerceIn(0f, 1f) },
+            modifier = Modifier.weight(1f).height(7.dp),
+            color = color,
+            trackColor = LabBg,
+        )
+        Text("$value", color = color, fontSize = 11.sp, fontFamily = FontFamily.Monospace)
     }
 }
 
@@ -192,7 +237,10 @@ fun InventoryScreen(uiState: GameUiState, vm: GameViewModel) {
         ScreenTopBar("INVENTORY", uiState.progress.gold, uiState.progress.gems, vm::navigateBack)
         ToastBanner(message = uiState.toastMessage, onDismiss = vm::clearToast)
         Text("Arcane Battle Elixirs: x${uiState.progress.potionCount}", color = EmeraldLock, fontWeight = FontWeight.Bold)
-        GameCatalog.gearItems.filter { it.id in uiState.progress.ownedItemIds || it.slot == EquipSlot.CONSUMABLE }.forEach { item ->
+        val ownedOrPotion = GameCatalog.gearItems.filter {
+            it.id in uiState.progress.ownedItemIds || it.slot == EquipSlot.CONSUMABLE
+        }
+        ownedOrPotion.forEach { item ->
             Row(
                 modifier = Modifier
                     .fillMaxWidth()
@@ -279,6 +327,11 @@ fun EquipmentScreen(uiState: GameUiState, vm: GameViewModel) {
 
 @Composable
 fun SkillsScreen(uiState: GameUiState, vm: GameViewModel) {
+    var selectedCategory by remember { mutableStateOf(SkillCategory.ALL) }
+    val filtered = GameCatalog.skills.filter {
+        selectedCategory == SkillCategory.ALL || it.category == selectedCategory
+    }
+
     Column(
         modifier = Modifier
             .fillMaxSize()
@@ -288,31 +341,80 @@ fun SkillsScreen(uiState: GameUiState, vm: GameViewModel) {
             .padding(16.dp),
         verticalArrangement = Arrangement.spacedBy(10.dp),
     ) {
-        ScreenTopBar("ARCANE SKILLS", uiState.progress.gold, uiState.progress.gems, vm::navigateBack)
+        ScreenTopBar("SKILL LIBRARY & DECK", uiState.progress.gold, uiState.progress.gems, vm::navigateBack)
         ToastBanner(message = uiState.toastMessage, onDismiss = vm::clearToast)
-        GameCatalog.skills.forEach { skill ->
+
+        Row(modifier = Modifier.fillMaxWidth(), horizontalArrangement = Arrangement.spacedBy(6.dp)) {
+            SkillRarity.entries.forEach { rarity ->
+                Column(
+                    modifier = Modifier
+                        .weight(1f)
+                        .background(LabSurface, RoundedCornerShape(8.dp))
+                        .border(1.dp, Color(rarity.colorHex), RoundedCornerShape(8.dp))
+                        .padding(vertical = 6.dp),
+                    horizontalAlignment = Alignment.CenterHorizontally,
+                ) {
+                    Text(rarity.grade, color = Color(rarity.colorHex), fontWeight = FontWeight.ExtraBold, fontSize = 13.sp)
+                    Text(rarity.title, color = TextMuted, fontSize = 9.sp)
+                }
+            }
+        }
+
+        Row(modifier = Modifier.fillMaxWidth(), horizontalArrangement = Arrangement.spacedBy(4.dp)) {
+            listOf(SkillCategory.ALL, SkillCategory.MELEE, SkillCategory.RANGED, SkillCategory.CONTROL).forEach { cat ->
+                val active = selectedCategory == cat
+                OutlinedButton(
+                    onClick = { selectedCategory = cat },
+                    modifier = Modifier.weight(1f),
+                ) {
+                    Text(cat.label, color = if (active) AmberPrimary else TextMuted, fontSize = 9.sp)
+                }
+            }
+        }
+
+        Text(
+            text = "Race Skill Deck Equipped: ${uiState.progress.equippedSkillDeck.size}/5 (Mystery ? Boxes draw from Deck)",
+            color = CyanAccent,
+            fontSize = 11.sp,
+            fontWeight = FontWeight.Bold,
+        )
+
+        filtered.forEach { skill ->
             val level = uiState.progress.skillLevels[skill.id] ?: 0
+            val inDeck = skill.id in uiState.progress.equippedSkillDeck
             val cost = if (level == 0) maxOf(200, skill.unlockCostGold) else level * 220
             Row(
                 modifier = Modifier
                     .fillMaxWidth()
                     .background(LabSurface, RoundedCornerShape(10.dp))
-                    .border(1.dp, LabBorder, RoundedCornerShape(10.dp))
+                    .border(1.dp, if (inDeck) Color(skill.rarity.colorHex) else LabBorder, RoundedCornerShape(10.dp))
                     .padding(12.dp),
                 horizontalArrangement = Arrangement.SpaceBetween,
                 verticalAlignment = Alignment.CenterVertically,
             ) {
                 Column(modifier = Modifier.weight(1f)) {
-                    Text("${skill.name} (Lv.$level)", color = AmberPrimary, fontWeight = FontWeight.Bold, fontSize = 13.sp)
-                    Text(skill.description, color = TextMuted, fontSize = 11.sp)
-                    Text("Power ${skill.basePower + level * 25} · CD ${skill.cooldownSec}s", color = CyanAccent, fontSize = 11.sp)
+                    Text(
+                        text = "[${skill.rarity.grade}] ${skill.name} (Lv.$level)",
+                        color = Color(skill.rarity.colorHex),
+                        fontWeight = FontWeight.Bold,
+                        fontSize = 13.sp,
+                    )
+                    Text("${skill.category.label} · ${skill.description}", color = TextMuted, fontSize = 11.sp)
+                    Text("Power ${skill.basePower + level * 25} · CD ${skill.cooldownSec}s", color = CyanAccent, fontSize = 10.sp)
                 }
-                Spacer(modifier = Modifier.width(8.dp))
-                Button(
-                    onClick = { vm.upgradeSkill(skill.id) },
-                    colors = ButtonDefaults.buttonColors(containerColor = CyanAccent, contentColor = LabBg),
-                ) {
-                    Text("UP ${cost}G", fontSize = 11.sp, fontWeight = FontWeight.Bold)
+                Spacer(modifier = Modifier.width(6.dp))
+                Column(verticalArrangement = Arrangement.spacedBy(4.dp), horizontalAlignment = Alignment.End) {
+                    OutlinedButton(onClick = { vm.toggleSkillInDeck(skill.id) }) {
+                        val deckText = if (inDeck) "IN DECK" else "EQUIP"
+                        val deckTint = if (inDeck) EmeraldLock else TextPrimary
+                        Text(deckText, color = deckTint, fontSize = 10.sp)
+                    }
+                    Button(
+                        onClick = { vm.upgradeSkill(skill.id) },
+                        colors = ButtonDefaults.buttonColors(containerColor = CyanAccent, contentColor = LabBg),
+                    ) {
+                        Text("UP ${cost}G", fontSize = 10.sp, fontWeight = FontWeight.Bold)
+                    }
                 }
             }
         }
@@ -427,7 +529,12 @@ fun HubShopCodexOverlay(uiState: GameUiState, vm: GameViewModel) {
                                 .background(LabBg, RoundedCornerShape(10.dp))
                                 .padding(10.dp),
                         ) {
-                            Text("${entry.category} · ${entry.title}", color = CyanAccent, fontWeight = FontWeight.Bold, fontSize = 12.sp)
+                            Text(
+                                text = "${entry.category} · ${entry.title}",
+                                color = CyanAccent,
+                                fontWeight = FontWeight.Bold,
+                                fontSize = 12.sp,
+                            )
                             Text(entry.summary, color = TextMuted, fontSize = 11.sp)
                         }
                     }

@@ -16,7 +16,7 @@ import org.junit.Test
 class GameEngineAndProgressionTest {
 
     @Test
-    fun corridorAdvancesToBossArenaWhenAutoRunEnabled() {
+    fun corridorAdvancesToBossArenaAndCollectsSkillBoxes() {
         var run = GameEngine.createRun(PlayerProgress(selectedRegionId = "R1", autoRunDefault = true))
         assertEquals(RunPhase.CORRIDOR, run.phase)
 
@@ -27,18 +27,44 @@ class GameEngineAndProgressionTest {
             }
         }
         assertEquals(RunPhase.BOSS_ARENA, run.phase)
+        assertTrue("Expected mystery ? skill box pickups", run.skillBoxesCollected >= 1)
     }
 
     @Test
-    fun playerAttackAndSkillDefeatBossAndTriggerVictory() {
-        val progress = PlayerProgress(selectedHeroId = "ignis", selectedRegionId = "R1")
-        var run = GameEngine.createRun(progress).copy(phase = RunPhase.BOSS_ARENA, bossHp = 220)
+    fun countdownGateBlocksAdvanceUntilFinishedOrSkipped() {
+        val progress = PlayerProgress(selectedRegionId = "R5", selectedMode = GameMode.TIME_ATTACK)
+        val gated = GameEngine.createRun(progress, withCountdown = true)
+        assertTrue(gated.readyCountdownSec > 0f)
 
-        run = GameEngine.triggerDash(run, progress)
+        val stillGated = GameEngine.step(gated, 0.05f, progress)
+        assertEquals(0f, stillGated.distanceProgress, 0.0001f)
+
+        val skipped = GameEngine.skipCountdown(stillGated)
+        assertEquals(0f, skipped.readyCountdownSec, 0.0001f)
+        val running = GameEngine.step(skipped, 0.05f, progress)
+        assertTrue(running.distanceProgress > 0f)
+    }
+
+    @Test
+    fun cryoFreezeHaltsBossWindupAndSkillDefeatsBoss() {
+        val progress = PlayerProgress(selectedHeroId = "lyris", selectedRegionId = "R2")
+        var run = GameEngine.createRun(progress).copy(
+            phase = RunPhase.BOSS_ARENA,
+            bossHp = 900,
+            bossPhase = BossActionPhase.WINDUP_SLAM,
+            bossPhaseTimerSec = 0.03f,
+            activeSkillName = "Cryo Crystal Cage",
+        )
         run = GameEngine.triggerSkill(run, progress)
-        assertEquals(RunPhase.VICTORY, run.phase)
-        assertEquals(0, run.bossHp)
-        assertTrue(run.hitsLanded >= 2)
+        assertTrue("Expected bossFrozenSec > 0", run.bossFrozenSec > 0f)
+
+        val afterStep = GameEngine.step(run, 0.05f, progress)
+        assertEquals(BossActionPhase.WINDUP_SLAM, afterStep.bossPhase)
+        assertEquals(afterStep.playerMaxHp, afterStep.playerHp)
+
+        val lethal = afterStep.copy(bossHp = 120, skillCooldownSec = 0f)
+        val won = GameEngine.triggerSkill(lethal, progress)
+        assertEquals(RunPhase.VICTORY, won.phase)
     }
 
     @Test
@@ -84,9 +110,13 @@ class GameEngineAndProgressionTest {
     }
 
     @Test
-    fun progressionShopEquipMissionAndCodecRoundTripWork() {
+    fun progressionDeckShopEquipMissionAndCodecRoundTripWork() {
         val start = PlayerProgress(gold = 2_000, selectedHeroId = "ignis")
-        val heroSwitched = ProgressionManager.selectHero(start, "noctis")
+        val deckToggled = ProgressionManager.toggleSkillInDeck(start, "sk_lyris_star")
+        assertTrue(deckToggled.success)
+        assertTrue("sk_lyris_star" in deckToggled.progress.equippedSkillDeck)
+
+        val heroSwitched = ProgressionManager.selectHero(deckToggled.progress, "noctis")
         assertEquals("noctis", heroSwitched.selectedHeroId)
         assertEquals(HeroClassId.BLADE_DANCER, heroSwitched.selectedClass)
 
@@ -104,6 +134,7 @@ class GameEngineAndProgressionTest {
         val encoded = ProgressCodec.encode(modeRaid)
         val decoded = ProgressCodec.decode(encoded)
         assertEquals(modeRaid.selectedHeroId, decoded.selectedHeroId)
+        assertEquals(modeRaid.equippedSkillDeck, decoded.equippedSkillDeck)
         assertEquals(modeRaid.equippedWeaponId, decoded.equippedWeaponId)
         assertEquals(modeRaid.selectedUniverse, decoded.selectedUniverse)
         assertEquals(modeRaid.gold, decoded.gold)

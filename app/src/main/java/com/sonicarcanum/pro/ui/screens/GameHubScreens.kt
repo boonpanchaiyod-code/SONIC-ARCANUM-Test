@@ -558,7 +558,9 @@ fun UniverseSelectScreen(uiState: GameUiState, vm: GameViewModel) {
             .padding(16.dp),
         verticalArrangement = Arrangement.spacedBy(12.dp),
     ) {
-        ScreenTopBar("MULTIVERSE TIER", uiState.progress.gold, uiState.progress.gems, vm::navigateBack)
+        ScreenTopBar("MULTIVERSE & TIER", uiState.progress.gold, uiState.progress.gems, vm::navigateBack)
+        ToastBanner(message = uiState.toastMessage, onDismiss = vm::clearToast)
+        Text("ACTIVE CHALLENGE TIER", color = AmberPrimary, fontSize = 12.sp, fontWeight = FontWeight.Bold)
         UniverseTier.entries.forEach { tier ->
             val selected = uiState.progress.selectedUniverse == tier
             Column(
@@ -567,13 +569,42 @@ fun UniverseSelectScreen(uiState: GameUiState, vm: GameViewModel) {
                     .background(LabSurface, RoundedCornerShape(12.dp))
                     .border(if (selected) 2.dp else 1.dp, if (selected) CyanAccent else LabBorder, RoundedCornerShape(12.dp))
                     .clickable { vm.selectUniverse(tier) }
-                    .padding(14.dp),
+                    .padding(12.dp),
             ) {
                 Text(tier.label, color = if (selected) CyanAccent else TextPrimary, fontWeight = FontWeight.Bold)
                 Text(
                     text = "Enemy Scale x${tier.enemyScale} · Reward x${tier.rewardMultiplier}",
                     color = AmberPrimary,
-                    fontSize = 12.sp,
+                    fontSize = 11.sp,
+                )
+            }
+        }
+
+        Text("10 REALMS — ONE GAME, MANY REALITIES", color = CyanAccent, fontSize = 12.sp, fontWeight = FontWeight.Bold)
+        GameCatalog.multiverseRealms.forEach { realm ->
+            Row(
+                modifier = Modifier
+                    .fillMaxWidth()
+                    .background(LabSurface, RoundedCornerShape(10.dp))
+                    .border(
+                        width = if (realm.playableNow) 1.5.dp else 1.dp,
+                        color = if (realm.playableNow) Color(realm.accentHex) else LabBorder,
+                        shape = RoundedCornerShape(10.dp),
+                    )
+                    .clickable { vm.selectMultiverseRealm(realm.code) }
+                    .padding(10.dp),
+                horizontalArrangement = Arrangement.SpaceBetween,
+                verticalAlignment = Alignment.CenterVertically,
+            ) {
+                Column(modifier = Modifier.weight(1f)) {
+                    Text("${realm.code} · ${realm.name}", color = TextPrimary, fontWeight = FontWeight.Bold, fontSize = 13.sp)
+                    Text(realm.genre, color = TextMuted, fontSize = 11.sp)
+                }
+                Text(
+                    text = if (realm.playableNow) "PLAYABLE NOW" else "ROADMAP",
+                    color = if (realm.playableNow) EmeraldLock else AmberPrimary,
+                    fontSize = 10.sp,
+                    fontWeight = FontWeight.ExtraBold,
                 )
             }
         }
@@ -628,7 +659,11 @@ fun WorldMapScreen(uiState: GameUiState, vm: GameViewModel) {
                     }
                 }
                 Text(region.subtitle, color = TextMuted, fontSize = 12.sp)
-                Text("Boss: ${region.bossTitle} · +${region.rewardGold}G / +${region.rewardGems} Gems", color = CyanAccent, fontSize = 11.sp)
+                Text(
+                    text = "Boss: ${region.bossTitle} · +${region.rewardGold}G / +${region.rewardGems} Gems",
+                    color = CyanAccent,
+                    fontSize = 11.sp,
+                )
             }
         }
         Button(
@@ -636,7 +671,8 @@ fun WorldMapScreen(uiState: GameUiState, vm: GameViewModel) {
             modifier = Modifier.fillMaxWidth().height(48.dp),
             colors = ButtonDefaults.buttonColors(containerColor = AmberPrimary, contentColor = LabBg),
         ) {
-            Text("DEPLOY TO ${GameCatalog.findRegion(uiState.progress.selectedRegionId).name.uppercase()}", fontWeight = FontWeight.Bold)
+            val deployName = GameCatalog.findRegion(uiState.progress.selectedRegionId).name.uppercase()
+            Text("DEPLOY TO $deployName", fontWeight = FontWeight.Bold)
         }
     }
 }
